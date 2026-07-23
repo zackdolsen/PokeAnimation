@@ -7,7 +7,8 @@
   ],
   "private": true,
   "dependencies": {
-    "@rebble/clay": "^1.0.10"
+    "@rebble/clay": "^1.0.10",
+    "upng-js": "^2.1.0"
   },
   "pebble": {
     "displayName": "PokeAnimation",
@@ -15,11 +16,12 @@
     "sdkVersion": "3",
     "enableMultiJS": true,
     "targetPlatforms": [
+      "basalt",
       "emery",
       "gabbro"
     ],
     "watchapp": {
-      "watchface": false
+      "watchface": true
     },
     "messageKeys": [
       "pokemon_id",
@@ -43,21 +45,6 @@
           "type": "raw",
           "name": "Victini",
           "file": "apngs/victini.png"
-        },
-        {
-          "type": "raw",
-          "name": "Togekiss",
-          "file": "apngs/togekiss.png"
-        },
-        {
-          "type": "raw",
-          "name": "Oshowatt",
-          "file": "apngs/oshowatt.png"
-        },
-        {
-          "type": "raw",
-          "name": "Snivy",
-          "file": "apngs/snivy.png"
         }
       ]
     }

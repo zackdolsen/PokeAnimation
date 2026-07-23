@@ -15,6 +15,7 @@ void config_init(void);
 void config_deinit(void);
 const PokemonConfig *config_get_pokemon(void);
 uint8_t *config_get_downloaded_image(size_t *out_size);
+bool config_get_downloaded_image_view(const uint8_t **out_data, size_t *out_size, uint8_t selected_index);
 bool config_get_downloaded_frame_sequence(
     uint16_t *out_frame_count,
     const uint8_t * const **out_frame_datas,

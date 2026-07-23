@@ -2,24 +2,24 @@
   "version": 1,
   "pokemon": [
     {
+      "frame_manifest_url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/manifest.json",
       "id": 0,
-      "name": "Victini",
-      "apng_url": "https://zackdolsen.github.io/PokeAnimation/Victini.png"
+      "name": "Victini"
     },
     {
+      "frame_manifest_url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/togekiss/manifest.json",
       "id": 1,
-      "name": "Togekiss",
-      "apng_url": "https://zackdolsen.github.io/PokeAnimation/togekiss.png"
+      "name": "Togekiss"
     },
     {
+      "frame_manifest_url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/oshowatt/manifest.json",
       "id": 2,
-      "name": "Oshowatt",
-      "apng_url": "https://zackdolsen.github.io/PokeAnimation/Oshowatt.png"
+      "name": "Oshowatt"
     },
     {
+      "frame_manifest_url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/manifest.json",
       "id": 3,
-      "name": "Snivy",
-      "apng_url": "https://zackdolsen.github.io/PokeAnimation/Snivy.png"
+      "name": "Snivy"
     }
   ]
 }

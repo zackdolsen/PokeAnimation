@@ -18,10 +18,10 @@ static const PokemonConfig s_default_dynamic_pokemon = {
 };
 
 static const PokemonConfig s_pokemon_options[] = {
-  { .selected_index = 0, .resource_id = RESOURCE_ID_Victini,  .x_offset = -14, .y_offset = -12 },
-  { .selected_index = 1, .resource_id = RESOURCE_ID_Togekiss, .x_offset = -10, .y_offset = -6  },
-  { .selected_index = 2, .resource_id = RESOURCE_ID_Oshowatt, .x_offset = -12, .y_offset = -10 },
-  { .selected_index = 3, .resource_id = RESOURCE_ID_Snivy,    .x_offset = -12, .y_offset = -8  },
+  { .selected_index = 0, .resource_id = RESOURCE_ID_Victini, .x_offset = -14, .y_offset = -12 },
+  { .selected_index = 1, .resource_id = RESOURCE_ID_Victini, .x_offset = -10, .y_offset = -6  },
+  { .selected_index = 2, .resource_id = RESOURCE_ID_Victini, .x_offset = -12, .y_offset = -10 },
+  { .selected_index = 3, .resource_id = RESOURCE_ID_Victini, .x_offset = -12, .y_offset = -8  },
 };
 
 static const char * const s_pokemon_names[] = {
@@ -38,6 +38,8 @@ static const char * const s_pokemon_names[] = {
 static const size_t s_pokemon_count = sizeof(s_pokemon_options) / sizeof(s_pokemon_options[0]);
 static PokemonSelectedHandler s_selection_handler = NULL;
 static uint8_t s_frame_pokemon_index = UINT8_MAX;
+static uint8_t s_pending_selected_index = UINT8_MAX;
+static uint8_t s_image_pokemon_index = UINT8_MAX;
 
 static uint8_t *s_image_buffer = NULL;
 static size_t s_image_size = 0;
@@ -52,6 +54,78 @@ static uint32_t *s_frame_delay = NULL;
 static bool *s_frame_complete = NULL;
 static uint16_t s_frame_complete_count = 0;
 static bool s_frame_sequence_ready = false;
+static char s_download_progress_text[32];
+
+static void prv_set_download_percent(uint8_t percent) {
+  if (percent > 100) {
+    percent = 100;
+  }
+  snprintf(s_download_progress_text, sizeof(s_download_progress_text), "Downloading %u%%", percent);
+  status_set_message(s_download_progress_text);
+}
+
+static uint8_t prv_calculate_frame_sequence_percent(uint32_t active_frame_index) {
+  if (s_frame_count == 0) {
+    return 0;
+  }
+
+  uint32_t scaled_total = (uint32_t)s_frame_count * 1000u;
+  uint32_t scaled_done = (uint32_t)s_frame_complete_count * 1000u;
+
+  if (active_frame_index < s_frame_count &&
+      s_frame_size[active_frame_index] > 0 &&
+      !s_frame_complete[active_frame_index]) {
+    uint32_t partial = (uint32_t)((s_frame_received[active_frame_index] * 1000u) / s_frame_size[active_frame_index]);
+    if (partial > 1000u) {
+      partial = 1000u;
+    }
+    scaled_done += partial;
+  }
+
+  uint32_t percent = (scaled_done * 100u) / scaled_total;
+  if (percent > 100u) {
+    percent = 100u;
+  }
+  return (uint8_t)percent;
+}
+
+static uint8_t prv_get_current_download_percent(void) {
+  if (s_frame_count > 0) {
+    uint32_t scaled_total = (uint32_t)s_frame_count * 1000u;
+    uint32_t scaled_done = (uint32_t)s_frame_complete_count * 1000u;
+    uint32_t best_partial = 0;
+
+    for (uint16_t i = 0; i < s_frame_count; i++) {
+      if (s_frame_complete[i] || s_frame_size[i] == 0) {
+        continue;
+      }
+      uint32_t partial = (uint32_t)((s_frame_received[i] * 1000u) / s_frame_size[i]);
+      if (partial > 1000u) {
+        partial = 1000u;
+      }
+      if (partial > best_partial) {
+        best_partial = partial;
+      }
+    }
+
+    scaled_done += best_partial;
+    uint32_t percent = (scaled_done * 100u) / scaled_total;
+    if (percent > 100u) {
+      percent = 100u;
+    }
+    return (uint8_t)percent;
+  }
+
+  if (s_image_size > 0) {
+    uint32_t percent = (uint32_t)((s_image_received * 100u) / s_image_size);
+    if (percent > 100u) {
+      percent = 100u;
+    }
+    return (uint8_t)percent;
+  }
+
+  return 0;
+}
 
 static void prv_notify_selection(void) {
   if (s_selection_handler) {
@@ -350,9 +424,9 @@ static const char *prv_get_pokemon_name(uint8_t selected_index) {
   return s_pokemon_names[selected_index];
 }
 
-static void prv_apply_selection(uint8_t selected_index) {
+static void prv_apply_selection_internal(uint8_t selected_index, bool clear_cached_data) {
   bool selection_changed = s_pokemon.selected_index != selected_index;
-  if (selection_changed) {
+  if (selection_changed && clear_cached_data) {
     prv_reset_image_buffer();
     prv_delete_persisted_image();
     prv_reset_frame_sequence();
@@ -379,6 +453,20 @@ static void prv_apply_selection(uint8_t selected_index) {
   }
 }
 
+static void prv_apply_selection(uint8_t selected_index) {
+  prv_apply_selection_internal(selected_index, true);
+}
+
+static void prv_set_pending_selection(uint8_t selected_index) {
+  s_pending_selected_index = selected_index;
+  s_image_pokemon_index = selected_index;
+}
+
+static void prv_clear_pending_selection(void) {
+  s_pending_selected_index = UINT8_MAX;
+  s_image_pokemon_index = UINT8_MAX;
+}
+
 static void prv_inbox_received_callback(DictionaryIterator *iter, void *context) {
   Tuple *pokemon_id_tuple = dict_find(iter, MESSAGE_KEY_pokemon_id);
   Tuple *download_status_tuple = dict_find(iter, MESSAGE_KEY_download_status);
@@ -388,7 +476,9 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
     uint8_t selected_index = pokemon_id_tuple->value->uint8;
     APP_LOG(APP_LOG_LEVEL_INFO, "Received pokemon_id=%d", selected_index);
     prv_reset_image_buffer();
-    prv_apply_selection(selected_index);
+    prv_reset_frame_sequence();
+    prv_set_pending_selection(selected_index);
+    prv_set_download_percent(0);
     return;
   }
 
@@ -403,7 +493,7 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
       status_set_message("No mem");
       return;
     }
-    status_set_message("Downloading");
+    prv_set_download_percent(0);
     return;
   }
 
@@ -455,9 +545,14 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
       return;
     }
 
-    s_frame_received[frame_index] += decoded;
+    size_t frame_end = (size_t)chunk_start + decoded;
+    if (frame_end > s_frame_received[frame_index]) {
+      s_frame_received[frame_index] = frame_end;
+    }
     s_frame_delay[frame_index] = frame_delay;
     APP_LOG(APP_LOG_LEVEL_INFO, "Received frame %u chunk start=%u size=%zu total=%u", frame_index, chunk_start, decoded, chunk_total);
+
+    prv_set_download_percent(prv_calculate_frame_sequence_percent(frame_index));
 
     if (!s_frame_complete[frame_index] && s_frame_received[frame_index] >= s_frame_size[frame_index]) {
       s_frame_complete[frame_index] = true;
@@ -466,12 +561,15 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
 
     if (s_frame_complete_count == s_frame_count) {
       s_frame_sequence_ready = true;
-      s_frame_pokemon_index = s_pokemon.selected_index;
+      s_frame_pokemon_index = (s_pending_selected_index == UINT8_MAX) ? s_pokemon.selected_index : s_pending_selected_index;
       if (!prv_save_persisted_frame_sequence()) {
         APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to save frame sequence persistently");
       }
       status_set_message("Downloaded");
-      prv_notify_selection();
+      if (s_pending_selected_index != UINT8_MAX) {
+        prv_apply_selection_internal(s_pending_selected_index, false);
+        prv_clear_pending_selection();
+      }
     }
     return;
   }
@@ -510,15 +608,26 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
       return;
     }
 
-    s_image_received += decoded;
+    size_t image_end = (size_t)chunk_start + decoded;
+    if (image_end > s_image_received) {
+      s_image_received = image_end;
+    }
     APP_LOG(APP_LOG_LEVEL_INFO, "Received chunk %u size=%zu total=%u", chunk_start, decoded, chunk_total);
+
+    if (s_image_size > 0) {
+      uint8_t percent = (uint8_t)((s_image_received * 100u) / s_image_size);
+      prv_set_download_percent(percent);
+    }
 
     if (s_image_received >= s_image_size) {
       status_set_message("Image saved");
       if (s_image_size <= 20000) {
         persist_write_data(PERSIST_KEY_DOWNLOADED_IMAGE, s_image_buffer, s_image_size);
       }
-      prv_notify_selection();
+      if (s_pending_selected_index != UINT8_MAX && s_image_pokemon_index == s_pending_selected_index) {
+        prv_apply_selection_internal(s_pending_selected_index, false);
+        prv_clear_pending_selection();
+      }
     }
     return;
   }
@@ -529,14 +638,39 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
     APP_LOG(APP_LOG_LEVEL_INFO, "Received download_status=%s pokemon_name=%s", status, pokemon_name ? pokemon_name : "(nil)");
     if (status) {
       if (strcmp(status, "downloading") == 0) {
-        status_set_message("Downloading");
+        prv_set_download_percent(prv_get_current_download_percent());
+      } else if (strcmp(status, "fetching") == 0) {
+        status_set_message("Fetching file");
+      } else if (strcmp(status, "fetched") == 0) {
+        status_set_message("File received");
+      } else if (strcmp(status, "sending_frames") == 0) {
+        status_set_message("Sending frames");
+      } else if (strcmp(status, "sending_raw") == 0) {
+        status_set_message("Sending image");
       } else if (strcmp(status, "downloaded") == 0) {
+        if (s_pending_selected_index != UINT8_MAX) {
+          uint8_t pending_index = s_pending_selected_index;
+          bool has_ready_frames = s_frame_sequence_ready && s_frame_pokemon_index == pending_index;
+          bool has_ready_raw_image = s_image_buffer && s_image_size > 0 && s_image_received >= s_image_size && s_image_pokemon_index == pending_index;
+
+          // Ensure newly downloaded assets are applied immediately, even if completion
+          // was observed through status before chunk-complete logic ran locally.
+          if (has_ready_frames || has_ready_raw_image) {
+            APP_LOG(APP_LOG_LEVEL_INFO, "Applying pending selection %u on downloaded status", pending_index);
+            prv_apply_selection_internal(pending_index, false);
+            prv_clear_pending_selection();
+          } else {
+            APP_LOG(APP_LOG_LEVEL_INFO, "Downloaded status arrived before payload ready for %u", pending_index);
+          }
+        }
+
         if (pokemon_name) {
           status_set_message(pokemon_name);
         } else {
           status_set_message("Downloaded");
         }
       } else if (strcmp(status, "download_failed") == 0) {
+        prv_clear_pending_selection();
         if (pokemon_name) {
           static char error_text[32];
           snprintf(error_text, sizeof(error_text), "%s failed", pokemon_name);
@@ -545,7 +679,15 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
           status_set_message("Download failed");
         }
       } else if (strcmp(status, "manifest_loaded") == 0) {
-        status_set_message("Catalog updated");
+        // Skip "Catalog updated" message if a download is currently in progress
+        bool download_in_progress = 
+          (s_pending_selected_index != UINT8_MAX) ||
+          (s_image_size > 0 && s_image_received < s_image_size) ||
+          (s_frame_count > 0 && s_frame_complete_count < s_frame_count);
+        
+        if (!download_in_progress) {
+          status_set_message("Catalog updated");
+        }
       } else if (strcmp(status, "manifest_fallback") == 0) {
         status_set_message("Catalog offline");
       }
@@ -560,10 +702,16 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
 
 static void prv_inbox_dropped_callback(AppMessageResult reason, void *context) {
   APP_LOG(APP_LOG_LEVEL_ERROR, "AppMessage inbox dropped: %d", (int)reason);
+  static char error_text[24];
+  snprintf(error_text, sizeof(error_text), "Inbox dropped %d", (int)reason);
+  status_set_message(error_text);
 }
 
 static void prv_outbox_failed_callback(DictionaryIterator *iter, AppMessageResult reason, void *context) {
   APP_LOG(APP_LOG_LEVEL_ERROR, "AppMessage outbox failed: %d", (int)reason);
+  static char error_text[24];
+  snprintf(error_text, sizeof(error_text), "Outbox failed %d", (int)reason);
+  status_set_message(error_text);
 }
 
 static void prv_outbox_sent_callback(DictionaryIterator *iter, void *context) {
@@ -613,6 +761,30 @@ uint8_t *config_get_downloaded_image(size_t *out_size) {
     *out_size = size;
   }
   return data;
+}
+
+bool config_get_downloaded_image_view(const uint8_t **out_data, size_t *out_size, uint8_t selected_index) {
+  if (out_data) {
+    *out_data = NULL;
+  }
+  if (out_size) {
+    *out_size = 0;
+  }
+
+  if (!s_image_buffer || s_image_size == 0 || s_image_received < s_image_size) {
+    return false;
+  }
+  if (s_image_pokemon_index != selected_index) {
+    return false;
+  }
+
+  if (out_data) {
+    *out_data = s_image_buffer;
+  }
+  if (out_size) {
+    *out_size = s_image_size;
+  }
+  return true;
 }
 
 void config_set_pokemon(uint32_t resource_id, int16_t x_offset, int16_t y_offset) {

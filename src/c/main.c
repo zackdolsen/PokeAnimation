@@ -1,4 +1,4 @@
-#define UNIT_TESTING 0
+#define UNIT_TESTING 1
 
 #include <pebble.h>
 #include "watchface.h"

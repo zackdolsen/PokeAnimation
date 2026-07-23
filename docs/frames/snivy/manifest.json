@@ -1,0 +1,586 @@
+{
+  "width": 96,
+  "height": 88,
+  "frames": [
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-000.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-001.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-002.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-003.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-004.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-005.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-006.png",
+      "delay": 150
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-007.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-008.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-009.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-010.png",
+      "delay": 100
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-011.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-012.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-013.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-014.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-015.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-016.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-017.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-018.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-019.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-020.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-021.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-022.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-023.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-024.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-025.png",
+      "delay": 250
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-026.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-027.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-028.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-029.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-030.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-031.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-032.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-033.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-034.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-035.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-036.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-037.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-038.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-039.png",
+      "delay": 250
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-040.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-041.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-042.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-043.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-044.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-045.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-046.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-047.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-048.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-049.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-050.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-051.png",
+      "delay": 150
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-052.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-053.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-054.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-055.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-056.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-057.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-058.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-059.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-060.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-061.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-062.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-063.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-064.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-065.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-066.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-067.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-068.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-069.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-070.png",
+      "delay": 200
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-071.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-072.png",
+      "delay": 100
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-073.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-074.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-075.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-076.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-077.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-078.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-079.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-080.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-081.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-082.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-083.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-084.png",
+      "delay": 100
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-085.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-086.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-087.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-088.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-089.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-090.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-091.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-092.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-093.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-094.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-095.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-096.png",
+      "delay": 300
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-097.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-098.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-099.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-100.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-101.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-102.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-103.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-104.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-105.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-106.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-107.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-108.png",
+      "delay": 100
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-109.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-110.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-111.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-112.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-113.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-114.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-115.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-116.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-117.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-118.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-119.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-120.png",
+      "delay": 300
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-121.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-122.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-123.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-124.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-125.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-126.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-127.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-128.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-129.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-130.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-131.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-132.png",
+      "delay": 100
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-133.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-134.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-135.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-136.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-137.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-138.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-139.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-140.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-141.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-142.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-143.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/snivy/frame-144.png",
+      "delay": 200
+    }
+  ]
+}

@@ -50,9 +50,6 @@ bool pokemon_set_animation_from_png_data(APNGAnimation *anim, Layer *parent_laye
   anim->x_offset = x_offset;
   anim->y_offset = y_offset;
 
-  apng_animation_stop(anim);
-  prv_destroy_sprite_layer();
-
   GBitmap *temp_bitmap = gbitmap_create_from_png_data(png_data, png_data_size);
   if (!temp_bitmap) {
     APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to create temp bitmap for size");
@@ -61,6 +58,10 @@ bool pokemon_set_animation_from_png_data(APNGAnimation *anim, Layer *parent_laye
 
   GSize sprite_size = gbitmap_get_bounds(temp_bitmap).size;
   gbitmap_destroy(temp_bitmap);
+
+  // Only replace the current sprite after validating the new image decodes.
+  apng_animation_stop(anim);
+  prv_destroy_sprite_layer();
 
   prv_create_sprite_layer(anim, parent_layer, parent_bounds, sprite_size);
   bool ok = apng_animation_load_png_data(anim, s_sprite_layer, png_data, png_data_size);
@@ -71,9 +72,6 @@ bool pokemon_set_animation_from_frame_sequence(APNGAnimation *anim, Layer *paren
   anim->resource_id = 0;
   anim->x_offset = x_offset;
   anim->y_offset = y_offset;
-
-  apng_animation_stop(anim);
-  prv_destroy_sprite_layer();
 
   if (frame_count == 0 || !frame_datas || !frame_sizes || !frame_delays) {
     return false;
@@ -87,6 +85,10 @@ bool pokemon_set_animation_from_frame_sequence(APNGAnimation *anim, Layer *paren
 
   GSize sprite_size = gbitmap_get_bounds(temp_bitmap).size;
   gbitmap_destroy(temp_bitmap);
+
+  // Only replace the current sprite after validating the first frame decodes.
+  apng_animation_stop(anim);
+  prv_destroy_sprite_layer();
 
   prv_create_sprite_layer(anim, parent_layer, parent_bounds, sprite_size);
   bool ok = apng_animation_load_frame_sequence(anim, s_sprite_layer, frame_datas, frame_sizes, frame_delays, frame_count);

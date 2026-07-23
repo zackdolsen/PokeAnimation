@@ -1,15 +1,16 @@
-var GITHUB_BASE_URL = 'https://zackdolsen.github.io/PokeAnimation';
-var MANIFEST_URL = GITHUB_BASE_URL + '/pokemon-manifest.json';
+var REPO_BASE_URL = 'https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs';
+var MANIFEST_URL = REPO_BASE_URL + '/pokemon-manifest.json';
 var PERSISTED_SELECTION_KEY = 'selected_pokemon_id';
 
 var Clay = require('@rebble/clay');
+var UPNG = require('upng-js');
 var buildClayConfig = require('./clay-config');
 
 var fallbackPokemonOptions = [
-  { id: 0, name: 'Victini', apng_url: GITHUB_BASE_URL + '/Victini.png' },
-  { id: 1, name: 'Togekiss', apng_url: GITHUB_BASE_URL + '/togekiss.png' },
-  { id: 2, name: 'Oshowatt', apng_url: GITHUB_BASE_URL + '/Oshowatt.png' },
-  { id: 3, name: 'Snivy', apng_url: GITHUB_BASE_URL + '/Snivy.png' },
+  { id: 0, name: 'Victini', frame_manifest_url: REPO_BASE_URL + '/frames/victini/manifest.json' },
+  { id: 1, name: 'Togekiss', frame_manifest_url: REPO_BASE_URL + '/frames/togekiss/manifest.json' },
+  { id: 2, name: 'Oshowatt', frame_manifest_url: REPO_BASE_URL + '/frames/oshowatt/manifest.json' },
+  { id: 3, name: 'Snivy', frame_manifest_url: REPO_BASE_URL + '/frames/snivy/manifest.json' },
 ];
 
 var pokemonOptions = fallbackPokemonOptions.slice();
@@ -88,8 +89,8 @@ function isValidPokemonEntry(entry) {
     typeof entry.id === 'number' &&
     typeof entry.name === 'string' &&
     entry.name.length > 0 &&
-    typeof entry.apng_url === 'string' &&
-    entry.apng_url.length > 0;
+    typeof entry.frame_manifest_url === 'string' &&
+    entry.frame_manifest_url.length > 0;
 }
 
 function applyManifestEntries(entries) {
@@ -102,7 +103,7 @@ function applyManifestEntries(entries) {
     return {
       id: entry.id,
       name: entry.name,
-      apng_url: entry.apng_url,
+      frame_manifest_url: entry.frame_manifest_url,
     };
   });
   return true;
@@ -153,12 +154,30 @@ function getFallbackSelectionId() {
 }
 
 function base64Encode(bytes) {
-  var binary = '';
-  var len = bytes.length;
-  for (var i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i]);
+  // pypkjs on emulator does not always provide btoa.
+  if (typeof btoa === 'function') {
+    var binary = '';
+    var len = bytes.length;
+    for (var i = 0; i < len; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
   }
-  return btoa(binary);
+
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  var out = '';
+  for (var j = 0; j < bytes.length; j += 3) {
+    var b0 = bytes[j];
+    var b1 = (j + 1 < bytes.length) ? bytes[j + 1] : 0;
+    var b2 = (j + 2 < bytes.length) ? bytes[j + 2] : 0;
+    var n = (b0 << 16) | (b1 << 8) | b2;
+
+    out += chars[(n >> 18) & 63];
+    out += chars[(n >> 12) & 63];
+    out += (j + 1 < bytes.length) ? chars[(n >> 6) & 63] : '=';
+    out += (j + 2 < bytes.length) ? chars[n & 63] : '=';
+  }
+  return out;
 }
 
 function base64Decode(base64) {
@@ -193,9 +212,6 @@ function sendFrameChunk(frameIndex, frameDelay, frameSize, chunkStart, totalChun
     chunk_total: totalChunks,
     frame_data: chunk,
   };
-  if (pokemonName) {
-    dict.pokemon_name = pokemonName;
-  }
   Pebble.sendAppMessage(dict, function() {
     console.log('Sent frame', frameIndex, 'chunk start', chunkStart, 'size', frameSize);
   }, function(error) {
@@ -213,9 +229,6 @@ function sendFrameChunkWithRetry(frameIndex, frameDelay, frameSize, chunkStart, 
     chunk_total: totalChunks,
     frame_data: chunk,
   };
-  if (pokemonName) {
-    dict.pokemon_name = pokemonName;
-  }
 
   Pebble.sendAppMessage(dict, function() {
     console.log('Sent frame', frameIndex, 'chunk start', chunkStart, 'size', frameSize);
@@ -240,7 +253,7 @@ function sendFrameChunkWithRetry(frameIndex, frameDelay, frameSize, chunkStart, 
 
 function sendFrameChunks(pokemonName, frame, done) {
   var bytes = frame.bytes;
-  var chunkSize = 80;
+  var chunkSize = 48;
   var totalChunks = Math.ceil(bytes.length / chunkSize);
   var frameIndex = frame.index;
   var frameSize = bytes.length;
@@ -288,6 +301,7 @@ function sendFrameSequenceMeta(frameCount, pokemonName) {
 }
 
 function sendDecodedFrames(pokemonName, frames) {
+  sendDownloadStatus('sending_frames', pokemonName);
   sendFrameSequenceMeta(frames.length, pokemonName);
 
   var frameIndex = 0;
@@ -305,7 +319,60 @@ function sendDecodedFrames(pokemonName, frames) {
   sendNextFrame();
 }
 
+function sendFrameSequenceFromManifest(pokemonName, frameManifest) {
+  if (!frameManifest || !Array.isArray(frameManifest.frames) || !frameManifest.frames.length) {
+    console.warn('Frame manifest missing frames for', pokemonName);
+    return false;
+  }
+
+  var frames = frameManifest.frames;
+  sendDownloadStatus('sending_frames', pokemonName);
+  sendFrameSequenceMeta(frames.length, pokemonName);
+
+  var frameIndex = 0;
+  function sendNextFrame() {
+    if (frameIndex >= frames.length) {
+      sendDownloadStatus('downloaded', pokemonName);
+      return;
+    }
+
+    var frameInfo = frames[frameIndex];
+    ajax({ url: frameInfo.url, method: 'GET', type: 'arraybuffer' }, function(data) {
+      console.log('Downloaded frame', frameIndex, 'for', pokemonName, 'size', data.byteLength);
+      sendFrameChunks(pokemonName, {
+        bytes: new Uint8Array(data),
+        delay: frameInfo.delay || 100,
+        index: frameIndex,
+      }, function() {
+        frameIndex++;
+        window.setTimeout(sendNextFrame, 200);
+      });
+    }, function(error) {
+      console.error('Failed to download frame', frameIndex, 'for', pokemonName, error);
+      sendDownloadStatus('download_failed', pokemonName);
+    });
+  }
+
+  sendNextFrame();
+  return true;
+}
+
 function decodeApngFrames(arrayBuffer, callback, failureCallback) {
+  try {
+    decodeApngFramesWithUpng(arrayBuffer, callback, function(upngError) {
+      if (typeof Blob === 'function' && typeof Image !== 'undefined' && typeof document !== 'undefined') {
+        decodeApngFramesWithCanvas(arrayBuffer, callback, failureCallback);
+        return;
+      }
+
+      failureCallback(upngError);
+    });
+  } catch (error) {
+    failureCallback(error);
+  }
+}
+
+function decodeApngFramesWithCanvas(arrayBuffer, callback, failureCallback) {
   try {
     var blob = new Blob([arrayBuffer], { type: 'image/png' });
     var url = URL.createObjectURL(blob);
@@ -389,24 +456,63 @@ function decodeApngFrames(arrayBuffer, callback, failureCallback) {
   }
 }
 
+function decodeApngFramesWithUpng(arrayBuffer, callback, failureCallback) {
+  try {
+    var bytes = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
+    var image = UPNG.decode(bytes);
+    if (!image || !image.width || !image.height) {
+      throw new Error('APNG decode failed');
+    }
+
+    var rgbaFrames = UPNG.toRGBA8(image);
+    if (!rgbaFrames || !rgbaFrames.length) {
+      throw new Error('No frames decoded');
+    }
+
+    var delays = [];
+    if (image.frames && image.frames.length) {
+      for (var i = 0; i < image.frames.length; i++) {
+        delays.push(image.frames[i].delay || 100);
+      }
+    }
+
+    var frames = [];
+    for (var frameIndex = 0; frameIndex < rgbaFrames.length; frameIndex++) {
+      var encoded = UPNG.encode(
+        [rgbaFrames[frameIndex]],
+        image.width,
+        image.height,
+        0,
+        [delays[frameIndex] || 100]
+      );
+      frames.push({
+        bytes: new Uint8Array(encoded),
+        delay: delays[frameIndex] || 100,
+        index: frameIndex,
+      });
+    }
+
+    callback(frames);
+  } catch (error) {
+    failureCallback(error);
+  }
+}
+
 function sendRawImage(pokemonName, data) {
+  sendDownloadStatus('sending_raw', pokemonName);
   var bytes = new Uint8Array(data);
-  var chunkSize = 80;
+  var chunkSize = 48;
   var totalChunks = Math.ceil(bytes.length / chunkSize);
   var size = bytes.length;
   var chunkIndex = 0;
 
   function sendRawChunkWithRetry(start, payload, retriesLeft, onSuccess, onFailure) {
     var dict = {
-      image_chunk_index: chunkIndex,
       chunk_total: totalChunks,
       chunk_start: start,
       image_size: size,
       image_chunk: payload,
     };
-    if (pokemonName) {
-      dict.pokemon_name = pokemonName;
-    }
 
     Pebble.sendAppMessage(dict, function() {
       console.log('Sent raw chunk', chunkIndex, 'of', totalChunks);
@@ -462,26 +568,23 @@ function startRemoteDownload(selectionId) {
     console.warn('Selection not found in options:', selectionId);
     return;
   }
-  var url = pokemon.apng_url;
+
+  if (!pokemon.frame_manifest_url) {
+    console.error('Missing frame manifest URL for', pokemon.name);
+    sendDownloadStatus('download_failed', pokemon.name);
+    return;
+  }
 
   sendDownloadStatus('downloading', pokemon.name);
+  sendDownloadStatus('fetching', pokemon.name);
 
-  ajax({ url: url, method: 'GET', type: 'arraybuffer' }, function(data) {
-    console.log('Downloaded remote sprite for', pokemon.name, 'size', data.byteLength);
-    decodeApngFrames(data, function(frames) {
-      console.log('Decoded APNG into', frames.length, 'frames');
-      if (frames.length > 1) {
-        sendDecodedFrames(pokemon.name, frames);
-      } else {
-        console.log('APNG decode produced one frame, sending raw image instead');
-        sendRawImage(pokemon.name, data);
-      }
-    }, function(error) {
-      console.warn('APNG decoding failed, sending raw image fallback', error);
-      sendRawImage(pokemon.name, data);
-    });
+  ajax({ url: pokemon.frame_manifest_url, method: 'GET', type: 'json' }, function(frameManifest) {
+    console.log('Downloaded frame manifest for', pokemon.name);
+    if (!sendFrameSequenceFromManifest(pokemon.name, frameManifest)) {
+      sendDownloadStatus('download_failed', pokemon.name);
+    }
   }, function(error) {
-    console.error('Remote download failed:', error);
+    console.error('Frame manifest download failed:', error);
     sendDownloadStatus('download_failed', pokemon.name);
   });
 }

@@ -15,6 +15,7 @@ typedef struct {
   const uint32_t *frame_delays;
   uint16_t frame_count;
   uint16_t current_frame_index;
+    uint16_t resource_frame_count;
 } APNGAnimation;
 
 void apng_animation_load(

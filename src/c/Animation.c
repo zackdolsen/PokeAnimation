@@ -1,5 +1,76 @@
 #include "Animation.h"
 #include <pebble.h>
+#include "watchface.h"
+
+static void prv_set_first_resource_frame(APNGAnimation *anim)
+{
+  if (!anim->sequence || !anim->bitmap || !anim->layer)
+  {
+    return;
+  }
+
+  uint32_t ignored = 0;
+  gbitmap_sequence_restart(anim->sequence);
+  if (gbitmap_sequence_update_bitmap_next_frame(anim->sequence, anim->bitmap, &ignored))
+  {
+    bitmap_layer_set_bitmap(anim->layer, anim->bitmap);
+    layer_mark_dirty(bitmap_layer_get_layer(anim->layer));
+  }
+}
+
+static uint16_t prv_count_resource_frames(uint32_t resource_id)
+{
+  GBitmapSequence *sequence = gbitmap_sequence_create_with_resource(resource_id);
+  if (!sequence)
+  {
+    return 0;
+  }
+
+  GSize size = gbitmap_sequence_get_bitmap_size(sequence);
+  GBitmap *bitmap = gbitmap_create_blank(size, GBitmapFormat8Bit);
+  if (!bitmap)
+  {
+    gbitmap_sequence_destroy(sequence);
+    return 0;
+  }
+
+  uint16_t count = 0;
+  uint32_t delay = 0;
+  gbitmap_sequence_restart(sequence);
+
+  // Defensive guard against malformed resources.
+  while (count < 512 && gbitmap_sequence_update_bitmap_next_frame(sequence, bitmap, &delay))
+  {
+    count++;
+  }
+
+  gbitmap_destroy(bitmap);
+  gbitmap_sequence_destroy(sequence);
+  return count;
+}
+
+static void prv_reset_to_first_downloaded_frame(APNGAnimation *anim)
+{
+  if (!anim->layer || !anim->frame_datas || !anim->frame_sizes || anim->frame_count == 0)
+  {
+    return;
+  }
+
+  GBitmap *first_bitmap = gbitmap_create_from_png_data(anim->frame_datas[0], anim->frame_sizes[0]);
+  if (!first_bitmap)
+  {
+    return;
+  }
+
+  if (anim->bitmap)
+  {
+    gbitmap_destroy(anim->bitmap);
+  }
+
+  anim->bitmap = first_bitmap;
+  bitmap_layer_set_bitmap(anim->layer, anim->bitmap);
+  layer_mark_dirty(bitmap_layer_get_layer(anim->layer));
+}
 
 
 static void apng_timer_handler(void *context)
@@ -16,6 +87,8 @@ static void apng_timer_handler(void *context)
     uint16_t frame_index = anim->current_frame_index;
     if (frame_index >= anim->frame_count)
     {
+      watchface_set_debug_frame_progress(anim->frame_count, anim->frame_count);
+      prv_reset_to_first_downloaded_frame(anim);
       anim->animating = false;
       anim->timer = NULL;
       return;
@@ -25,6 +98,7 @@ static void apng_timer_handler(void *context)
     if (!next_bitmap)
     {
       APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to create frame bitmap %u", frame_index);
+      watchface_set_debug_frame_progress(anim->current_frame_index, anim->frame_count);
       anim->animating = false;
       anim->timer = NULL;
       return;
@@ -45,6 +119,7 @@ static void apng_timer_handler(void *context)
     }
 
     anim->current_frame_index = frame_index + 1;
+    watchface_set_debug_frame_progress(anim->current_frame_index, anim->frame_count);
     anim->timer = app_timer_register(delay, apng_timer_handler, anim);
     return;
   }
@@ -68,6 +143,8 @@ static void apng_timer_handler(void *context)
           (unsigned long)next_delay);
   if (ok)
   {
+    anim->current_frame_index++;
+    watchface_set_debug_frame_progress(anim->current_frame_index, anim->resource_frame_count);
     layer_mark_dirty(bitmap_layer_get_layer(anim->layer));
 
     uint32_t delay = next_delay;
@@ -83,15 +160,8 @@ static void apng_timer_handler(void *context)
   }
   else
   {
-    gbitmap_sequence_restart(anim->sequence);
-    if (gbitmap_sequence_update_bitmap_next_frame(
-            anim->sequence,
-            anim->bitmap,
-            &next_delay))
-    {
-      bitmap_layer_set_bitmap(anim->layer, anim->bitmap);
-      layer_mark_dirty(bitmap_layer_get_layer(anim->layer));
-    }
+    watchface_set_debug_frame_progress(anim->resource_frame_count, anim->resource_frame_count);
+    prv_set_first_resource_frame(anim);
 
     anim->animating = false;
     anim->timer = NULL;
@@ -116,6 +186,14 @@ void apng_animation_load(APNGAnimation *anim, BitmapLayer *layer, uint32_t resou
   anim->layer = layer;
   anim->animating = false;
   anim->timer = NULL;
+  anim->frame_datas = NULL;
+  anim->frame_sizes = NULL;
+  anim->frame_delays = NULL;
+  anim->frame_count = 0;
+  anim->current_frame_index = 0;
+  anim->resource_frame_count = 0;
+
+  anim->resource_frame_count = prv_count_resource_frames(resource_id);
 
   anim->sequence =
       gbitmap_sequence_create_with_resource(resource_id);
@@ -139,6 +217,7 @@ void apng_animation_load(APNGAnimation *anim, BitmapLayer *layer, uint32_t resou
   }
 
   bitmap_layer_set_bitmap(layer, anim->bitmap);
+  watchface_set_debug_frame_progress(0, anim->resource_frame_count);
 }
 
 bool apng_animation_load_png_data(APNGAnimation *anim, BitmapLayer *layer, const uint8_t *png_data, size_t png_data_size)
@@ -160,6 +239,12 @@ bool apng_animation_load_png_data(APNGAnimation *anim, BitmapLayer *layer, const
   anim->layer = layer;
   anim->animating = false;
   anim->timer = NULL;
+  anim->frame_datas = NULL;
+  anim->frame_sizes = NULL;
+  anim->frame_delays = NULL;
+  anim->frame_count = 0;
+  anim->current_frame_index = 0;
+  anim->resource_frame_count = 0;
 
   anim->bitmap = gbitmap_create_from_png_data(png_data, png_data_size);
   if (!anim->bitmap)
@@ -170,6 +255,7 @@ bool apng_animation_load_png_data(APNGAnimation *anim, BitmapLayer *layer, const
 
   bitmap_layer_set_bitmap(layer, anim->bitmap);
   layer_mark_dirty(bitmap_layer_get_layer(layer));
+  watchface_set_debug_frame_progress(0, 1);
   return true;
 }
 
@@ -203,6 +289,7 @@ bool apng_animation_load_frame_sequence(
   anim->frame_delays = frame_delays;
   anim->frame_count = frame_count;
   anim->current_frame_index = 0;
+  anim->resource_frame_count = 0;
 
   if (frame_count == 0 || !frame_datas || !frame_sizes || !frame_delays)
   {
@@ -214,11 +301,14 @@ bool apng_animation_load_frame_sequence(
   {
     APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to create initial frame bitmap");
     anim->frame_count = 0;
+    anim->current_frame_index = 0;
+    watchface_set_debug_frame_progress(0, 0);
     return false;
   }
 
   bitmap_layer_set_bitmap(layer, anim->bitmap);
   layer_mark_dirty(bitmap_layer_get_layer(layer));
+  watchface_set_debug_frame_progress(0, anim->frame_count);
   return true;
 }
 
@@ -234,6 +324,7 @@ void apng_animation_start(APNGAnimation *anim)
   if (anim->frame_count > 0 && anim->frame_datas && anim->frame_sizes && anim->frame_delays)
   {
     anim->current_frame_index = 0;
+    watchface_set_debug_frame_progress(0, anim->frame_count);
     anim->timer = app_timer_register(1, apng_timer_handler, anim);
     return;
   }
@@ -241,6 +332,7 @@ void apng_animation_start(APNGAnimation *anim)
   if (!anim->sequence || !anim->bitmap)
   {
     anim->animating = false;
+    watchface_set_debug_frame_progress(0, 0);
     return;
   }
 
@@ -255,6 +347,8 @@ void apng_animation_start(APNGAnimation *anim)
           anim->bitmap,
           &delay))
   {
+    anim->current_frame_index = 1;
+    watchface_set_debug_frame_progress(anim->current_frame_index, anim->resource_frame_count);
     bitmap_layer_set_bitmap(anim->layer, anim->bitmap);
     layer_mark_dirty(bitmap_layer_get_layer(anim->layer));
 
@@ -279,25 +373,14 @@ void apng_animation_stop(APNGAnimation *anim)
   if (anim->frame_count > 0 && anim->frame_datas && anim->frame_sizes)
   {
     anim->current_frame_index = 0;
-    if (anim->layer)
-    {
-      GBitmap *first_bitmap = gbitmap_create_from_png_data(anim->frame_datas[0], anim->frame_sizes[0]);
-      if (first_bitmap)
-      {
-        if (anim->bitmap)
-        {
-          gbitmap_destroy(anim->bitmap);
-        }
-        anim->bitmap = first_bitmap;
-        bitmap_layer_set_bitmap(anim->layer, anim->bitmap);
-        layer_mark_dirty(bitmap_layer_get_layer(anim->layer));
-      }
-    }
+    watchface_set_debug_frame_progress(0, anim->frame_count);
+    prv_reset_to_first_downloaded_frame(anim);
     return;
   }
 
   if (!anim->sequence || !anim->bitmap)
   {
+    watchface_set_debug_frame_progress(0, 0);
     return;
   }
 
@@ -311,4 +394,5 @@ void apng_animation_stop(APNGAnimation *anim)
       &ignored);
 
   bitmap_layer_set_bitmap(anim->layer, anim->bitmap);
+  watchface_set_debug_frame_progress(0, anim->resource_frame_count);
 }

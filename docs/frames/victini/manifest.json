@@ -1,0 +1,398 @@
+{
+  "width": 106,
+  "height": 124,
+  "frames": [
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-000.png",
+      "delay": 150
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-001.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-002.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-003.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-004.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-005.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-006.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-007.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-008.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-009.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-010.png",
+      "delay": 300
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-011.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-012.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-013.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-014.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-015.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-016.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-017.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-018.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-019.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-020.png",
+      "delay": 300
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-021.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-022.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-023.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-024.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-025.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-026.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-027.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-028.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-029.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-030.png",
+      "delay": 300
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-031.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-032.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-033.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-034.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-035.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-036.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-037.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-038.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-039.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-040.png",
+      "delay": 300
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-041.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-042.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-043.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-044.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-045.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-046.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-047.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-048.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-049.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-050.png",
+      "delay": 300
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-051.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-052.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-053.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-054.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-055.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-056.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-057.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-058.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-059.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-060.png",
+      "delay": 150
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-061.png",
+      "delay": 350
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-062.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-063.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-064.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-065.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-066.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-067.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-068.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-069.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-070.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-071.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-072.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-073.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-074.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-075.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-076.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-077.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-078.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-079.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-080.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-081.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-082.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-083.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-084.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-085.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-086.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-087.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-088.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-089.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-090.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-091.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-092.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-093.png",
+      "delay": 250
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-094.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-095.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-096.png",
+      "delay": 50
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs/frames/victini/frame-097.png",
+      "delay": 200
+    }
+  ]
+}
