@@ -1,0 +1,61 @@
+{
+  "name": "PokeAnimation",
+  "author": "MakeAwesomeHappen",
+  "version": "1.0.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "PokeAnimation",
+    "uuid": "a5a32013-4b2c-4cec-8971-0289ad65e7a8",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "pokemon_id",
+      "pokemon_name",
+      "download_status",
+      "image_width",
+      "image_height",
+      "image_size",
+      "chunk_total",
+      "chunk_start",
+      "frame_count",
+      "frame_index",
+      "frame_delay",
+      "frame_data",
+      "image_chunk_index",
+      "image_chunk"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "raw",
+          "name": "Victini",
+          "file": "apngs/victini.png"
+        },
+        {
+          "type": "raw",
+          "name": "Togekiss",
+          "file": "apngs/togekiss.png"
+        },
+        {
+          "type": "raw",
+          "name": "Oshowatt",
+          "file": "apngs/oshowatt.png"
+        },
+        {
+          "type": "raw",
+          "name": "Snivy",
+          "file": "apngs/snivy.png"
+        }
+      ]
+    }
+  }
+}
