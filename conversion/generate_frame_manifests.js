@@ -7,7 +7,7 @@ const SOURCE_DIR = path.join(ROOT, 'resources', 'apngs');
 const DOCS_DIR = path.join(ROOT, 'docs');
 const FRAMES_DIR = path.join(DOCS_DIR, 'frames');
 const MANIFEST_PATH = path.join(DOCS_DIR, 'pokemon-manifest.json');
-const BASE_URL = 'https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs';
+const BASE_URL = 'https://raw.githubusercontent.com/zackdolsen/PokeAnimation/frame/docs';
 
 function slugify(name) {
   return String(name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

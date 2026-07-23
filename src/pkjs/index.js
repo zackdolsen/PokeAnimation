@@ -1,4 +1,4 @@
-var REPO_BASE_URL = 'https://raw.githubusercontent.com/zackdolsen/PokeAnimation/master/docs';
+var REPO_BASE_URL = 'https://raw.githubusercontent.com/zackdolsen/PokeAnimation/frame/docs';
 var MANIFEST_URL = REPO_BASE_URL + '/pokemon-manifest.json';
 var PERSISTED_SELECTION_KEY = 'selected_pokemon_id';
 
