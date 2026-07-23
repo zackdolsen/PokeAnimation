@@ -16,8 +16,9 @@ static void apng_timer_handler(void *context)
     uint16_t frame_index = anim->current_frame_index;
     if (frame_index >= anim->frame_count)
     {
-      frame_index = 0;
-      anim->current_frame_index = 0;
+      anim->animating = false;
+      anim->timer = NULL;
+      return;
     }
 
     GBitmap *next_bitmap = gbitmap_create_from_png_data(anim->frame_datas[frame_index], anim->frame_sizes[frame_index]);
@@ -43,7 +44,7 @@ static void apng_timer_handler(void *context)
       delay = 100;
     }
 
-    anim->current_frame_index = (frame_index + 1) % anim->frame_count;
+    anim->current_frame_index = frame_index + 1;
     anim->timer = app_timer_register(delay, apng_timer_handler, anim);
     return;
   }
@@ -230,6 +231,19 @@ void apng_animation_start(APNGAnimation *anim)
 
   anim->animating = true;
 
+  if (anim->frame_count > 0 && anim->frame_datas && anim->frame_sizes && anim->frame_delays)
+  {
+    anim->current_frame_index = 0;
+    anim->timer = app_timer_register(1, apng_timer_handler, anim);
+    return;
+  }
+
+  if (!anim->sequence || !anim->bitmap)
+  {
+    anim->animating = false;
+    return;
+  }
+
   uint32_t delay;
 
   gbitmap_sequence_restart(anim->sequence);
@@ -260,6 +274,31 @@ void apng_animation_stop(APNGAnimation *anim)
   {
     app_timer_cancel(anim->timer);
     anim->timer = NULL;
+  }
+
+  if (anim->frame_count > 0 && anim->frame_datas && anim->frame_sizes)
+  {
+    anim->current_frame_index = 0;
+    if (anim->layer)
+    {
+      GBitmap *first_bitmap = gbitmap_create_from_png_data(anim->frame_datas[0], anim->frame_sizes[0]);
+      if (first_bitmap)
+      {
+        if (anim->bitmap)
+        {
+          gbitmap_destroy(anim->bitmap);
+        }
+        anim->bitmap = first_bitmap;
+        bitmap_layer_set_bitmap(anim->layer, anim->bitmap);
+        layer_mark_dirty(bitmap_layer_get_layer(anim->layer));
+      }
+    }
+    return;
+  }
+
+  if (!anim->sequence || !anim->bitmap)
+  {
+    return;
   }
 
   uint32_t ignored;

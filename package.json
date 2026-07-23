@@ -2,9 +2,13 @@
   "name": "PokeAnimation",
   "author": "MakeAwesomeHappen",
   "version": "1.0.0",
-  "keywords": ["pebble-app"],
+  "keywords": [
+    "pebble-app"
+  ],
   "private": true,
-  "dependencies": {},
+  "dependencies": {
+    "@rebble/clay": "^1.0.10"
+  },
   "pebble": {
     "displayName": "PokeAnimation",
     "uuid": "a5a32013-4b2c-4cec-8971-0289ad65e7a8",

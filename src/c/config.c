@@ -10,6 +10,13 @@ static PokemonConfig s_pokemon = {
   .y_offset = -12,
 };
 
+static const PokemonConfig s_default_dynamic_pokemon = {
+  .selected_index = 0,
+  .resource_id = RESOURCE_ID_Victini,
+  .x_offset = -14,
+  .y_offset = -12,
+};
+
 static const PokemonConfig s_pokemon_options[] = {
   { .selected_index = 0, .resource_id = RESOURCE_ID_Victini,  .x_offset = -14, .y_offset = -12 },
   { .selected_index = 1, .resource_id = RESOURCE_ID_Togekiss, .x_offset = -10, .y_offset = -6  },
@@ -275,8 +282,13 @@ static void prv_save_selection(void) {
 static void prv_load_selection(void) {
   if (persist_exists(PERSIST_KEY_SELECTED_POKEMON)) {
     int selected_index = persist_read_int(PERSIST_KEY_SELECTED_POKEMON);
-    if (selected_index >= 0 && selected_index < (int)s_pokemon_count) {
-      s_pokemon = s_pokemon_options[selected_index];
+    if (selected_index >= 0 && selected_index <= UINT8_MAX) {
+      if (selected_index < (int)s_pokemon_count) {
+        s_pokemon = s_pokemon_options[selected_index];
+      } else {
+        s_pokemon = s_default_dynamic_pokemon;
+      }
+      s_pokemon.selected_index = (uint8_t)selected_index;
     }
   }
 }
@@ -339,11 +351,6 @@ static const char *prv_get_pokemon_name(uint8_t selected_index) {
 }
 
 static void prv_apply_selection(uint8_t selected_index) {
-  if (selected_index >= s_pokemon_count) {
-    APP_LOG(APP_LOG_LEVEL_WARNING, "Invalid Pokemon index %d", selected_index);
-    return;
-  }
-
   bool selection_changed = s_pokemon.selected_index != selected_index;
   if (selection_changed) {
     prv_reset_image_buffer();
@@ -352,12 +359,24 @@ static void prv_apply_selection(uint8_t selected_index) {
     prv_delete_persisted_frame_sequence();
   }
 
-  s_pokemon = s_pokemon_options[selected_index];
-  s_pokemon.selected_index = selected_index;
+  if (selected_index < s_pokemon_count) {
+    s_pokemon = s_pokemon_options[selected_index];
+    s_pokemon.selected_index = selected_index;
+  } else {
+    // Dynamic IDs are downloaded-only entries sourced from manifest.
+    s_pokemon = s_default_dynamic_pokemon;
+    s_pokemon.selected_index = selected_index;
+  }
+
   prv_save_selection();
   prv_notify_selection();
-  status_set_message(prv_get_pokemon_name(selected_index));
-  prv_send_status_message("selected", prv_get_pokemon_name(selected_index));
+  if (selected_index < s_pokemon_count) {
+    status_set_message(prv_get_pokemon_name(selected_index));
+    prv_send_status_message("selected", prv_get_pokemon_name(selected_index));
+  } else {
+    status_set_message("Selected");
+    prv_send_status_message("selected", NULL);
+  }
 }
 
 static void prv_inbox_received_callback(DictionaryIterator *iter, void *context) {
@@ -525,6 +544,10 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
         } else {
           status_set_message("Download failed");
         }
+      } else if (strcmp(status, "manifest_loaded") == 0) {
+        status_set_message("Catalog updated");
+      } else if (strcmp(status, "manifest_fallback") == 0) {
+        status_set_message("Catalog offline");
       }
     }
     return;

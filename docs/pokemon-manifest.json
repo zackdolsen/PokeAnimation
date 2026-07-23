@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "pokemon": [
+    {
+      "id": 0,
+      "name": "Victini",
+      "apng_url": "https://zackdolsen.github.io/PokeAnimation/Victini.png"
+    },
+    {
+      "id": 1,
+      "name": "Togekiss",
+      "apng_url": "https://zackdolsen.github.io/PokeAnimation/togekiss.png"
+    },
+    {
+      "id": 2,
+      "name": "Oshowatt",
+      "apng_url": "https://zackdolsen.github.io/PokeAnimation/Oshowatt.png"
+    },
+    {
+      "id": 3,
+      "name": "Snivy",
+      "apng_url": "https://zackdolsen.github.io/PokeAnimation/Snivy.png"
+    }
+  ]
+}

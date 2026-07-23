@@ -102,6 +102,13 @@ void pokemon_restart_animation(void) {
   if (!s_animation) {
     return;
   }
+
+  // Downloaded frame sequences are intended to play once.
+  // This callback is wired to minute ticks; skip restarts entirely for frame data.
+  if (s_animation->frame_count > 0) {
+    return;
+  }
+
   apng_animation_stop(s_animation);
   apng_animation_start(s_animation);
 }

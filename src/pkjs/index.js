@@ -1,9 +1,62 @@
-var pokemonOptions = [
-  { id: 0, name: 'Victini' },
-  { id: 1, name: 'Togekiss' },
-  { id: 2, name: 'Oshowatt' },
-  { id: 3, name: 'Snivy' },
+var GITHUB_BASE_URL = 'https://zackdolsen.github.io/PokeAnimation';
+var MANIFEST_URL = GITHUB_BASE_URL + '/pokemon-manifest.json';
+var PERSISTED_SELECTION_KEY = 'selected_pokemon_id';
+
+var Clay = require('@rebble/clay');
+var buildClayConfig = require('./clay-config');
+
+var fallbackPokemonOptions = [
+  { id: 0, name: 'Victini', apng_url: GITHUB_BASE_URL + '/Victini.png' },
+  { id: 1, name: 'Togekiss', apng_url: GITHUB_BASE_URL + '/togekiss.png' },
+  { id: 2, name: 'Oshowatt', apng_url: GITHUB_BASE_URL + '/Oshowatt.png' },
+  { id: 3, name: 'Snivy', apng_url: GITHUB_BASE_URL + '/Snivy.png' },
 ];
+
+var pokemonOptions = fallbackPokemonOptions.slice();
+var manifestInfo = {
+  source: 'fallback',
+  version: null,
+  loadedAt: null,
+};
+var clay = new Clay(buildClayConfig(pokemonOptions, getStoredSelectionId(), manifestInfo), null, { autoHandleEvents: false });
+
+function ajax(opts, success, failure) {
+  var xhr = new XMLHttpRequest();
+  xhr.open(opts.method || 'GET', opts.url, true);
+
+  if (opts.type === 'arraybuffer') {
+    xhr.responseType = 'arraybuffer';
+  }
+
+  xhr.onload = function() {
+    if (xhr.status < 200 || xhr.status >= 300) {
+      failure({ status: xhr.status, responseText: xhr.responseText });
+      return;
+    }
+
+    if (opts.type === 'json') {
+      try {
+        success(JSON.parse(xhr.responseText));
+      } catch (err) {
+        failure(err);
+      }
+      return;
+    }
+
+    if (opts.type === 'arraybuffer') {
+      success(xhr.response);
+      return;
+    }
+
+    success(xhr.responseText);
+  };
+
+  xhr.onerror = function(error) {
+    failure(error);
+  };
+
+  xhr.send(opts.data || null);
+}
 
 function sendDownloadStatus(status, pokemonName) {
   var dict = { download_status: status };
@@ -15,6 +68,88 @@ function sendDownloadStatus(status, pokemonName) {
   }, function(error) {
     console.error('Send download status failed:', error);
   });
+}
+
+function getStoredSelectionId() {
+  var raw = localStorage.getItem(PERSISTED_SELECTION_KEY);
+  if (raw === null || raw === undefined || raw === '') {
+    return null;
+  }
+  var parsed = parseInt(raw, 10);
+  return isNaN(parsed) ? null : parsed;
+}
+
+function setStoredSelectionId(selectionId) {
+  localStorage.setItem(PERSISTED_SELECTION_KEY, String(selectionId));
+}
+
+function isValidPokemonEntry(entry) {
+  return entry &&
+    typeof entry.id === 'number' &&
+    typeof entry.name === 'string' &&
+    entry.name.length > 0 &&
+    typeof entry.apng_url === 'string' &&
+    entry.apng_url.length > 0;
+}
+
+function applyManifestEntries(entries) {
+  var valid = entries.filter(isValidPokemonEntry);
+  if (!valid.length) {
+    return false;
+  }
+
+  pokemonOptions = valid.map(function(entry) {
+    return {
+      id: entry.id,
+      name: entry.name,
+      apng_url: entry.apng_url,
+    };
+  });
+  return true;
+}
+
+function loadPokemonManifest(callback) {
+  ajax({ url: MANIFEST_URL, method: 'GET', type: 'json' }, function(payload) {
+    if (payload && Array.isArray(payload.pokemon) && applyManifestEntries(payload.pokemon)) {
+      console.log('Manifest loaded with', pokemonOptions.length, 'pokemon');
+      manifestInfo.source = 'manifest';
+      manifestInfo.version = payload.version !== undefined ? payload.version : null;
+      manifestInfo.loadedAt = new Date().toISOString();
+      callback(true);
+      return;
+    }
+
+    console.warn('Manifest invalid, using fallback list');
+    pokemonOptions = fallbackPokemonOptions.slice();
+    manifestInfo.source = 'fallback';
+    manifestInfo.version = payload && payload.version !== undefined ? payload.version : null;
+    manifestInfo.loadedAt = new Date().toISOString();
+    callback(false);
+  }, function(error) {
+    console.warn('Manifest fetch failed, using fallback list', error);
+    pokemonOptions = fallbackPokemonOptions.slice();
+    manifestInfo.source = 'fallback';
+    manifestInfo.version = null;
+    manifestInfo.loadedAt = new Date().toISOString();
+    callback(false);
+  });
+}
+
+function refreshClayConfig() {
+  clay.config = buildClayConfig(pokemonOptions, getStoredSelectionId(), manifestInfo);
+}
+
+function getPokemonById(selectionId) {
+  for (var i = 0; i < pokemonOptions.length; i++) {
+    if (pokemonOptions[i].id === selectionId) {
+      return pokemonOptions[i];
+    }
+  }
+  return null;
+}
+
+function getFallbackSelectionId() {
+  return pokemonOptions.length ? pokemonOptions[0].id : 0;
 }
 
 function base64Encode(bytes) {
@@ -69,26 +204,71 @@ function sendFrameChunk(frameIndex, frameDelay, frameSize, chunkStart, totalChun
   });
 }
 
-function sendFrameChunks(pokemonName, frame) {
+function sendFrameChunkWithRetry(frameIndex, frameDelay, frameSize, chunkStart, totalChunks, chunk, pokemonName, retriesLeft, onSuccess, onFailure) {
+  var dict = {
+    frame_index: frameIndex,
+    frame_delay: frameDelay,
+    image_size: frameSize,
+    chunk_start: chunkStart,
+    chunk_total: totalChunks,
+    frame_data: chunk,
+  };
+  if (pokemonName) {
+    dict.pokemon_name = pokemonName;
+  }
+
+  Pebble.sendAppMessage(dict, function() {
+    console.log('Sent frame', frameIndex, 'chunk start', chunkStart, 'size', frameSize);
+    if (onSuccess) {
+      onSuccess();
+    }
+  }, function(error) {
+    console.error('Send frame chunk failed:', frameIndex, 'chunk', chunkStart, 'retries left', retriesLeft, error);
+    if (retriesLeft > 0) {
+      window.setTimeout(function() {
+        sendFrameChunkWithRetry(frameIndex, frameDelay, frameSize, chunkStart, totalChunks, chunk, pokemonName, retriesLeft - 1, onSuccess, onFailure);
+      }, 120);
+      return;
+    }
+
+    sendDownloadStatus('download_failed', pokemonName);
+    if (onFailure) {
+      onFailure(error);
+    }
+  });
+}
+
+function sendFrameChunks(pokemonName, frame, done) {
   var bytes = frame.bytes;
   var chunkSize = 80;
   var totalChunks = Math.ceil(bytes.length / chunkSize);
   var frameIndex = frame.index;
   var frameSize = bytes.length;
   var chunkIndex = 0;
+  var failed = false;
 
   function sendNextChunk() {
+    if (failed) {
+      return;
+    }
+
     if (chunkIndex >= totalChunks) {
       console.log('Frame', frameIndex, 'sent');
+      if (done) {
+        done();
+      }
       return;
     }
 
     var start = chunkIndex * chunkSize;
     var end = Math.min(start + chunkSize, frameSize);
     var payload = base64Encode(bytes.subarray(start, end));
-    sendFrameChunk(frameIndex, frame.delay, frameSize, start, totalChunks, payload, pokemonName);
-    chunkIndex++;
-    window.setTimeout(sendNextChunk, 150);
+    sendFrameChunkWithRetry(frameIndex, frame.delay, frameSize, start, totalChunks, payload, pokemonName, 4, function() {
+      chunkIndex++;
+      window.setTimeout(sendNextChunk, 60);
+    }, function() {
+      failed = true;
+    });
   }
 
   sendNextChunk();
@@ -116,9 +296,10 @@ function sendDecodedFrames(pokemonName, frames) {
       sendDownloadStatus('downloaded', pokemonName);
       return;
     }
-    sendFrameChunks(pokemonName, frames[frameIndex]);
-    frameIndex++;
-    window.setTimeout(sendNextFrame, 500);
+    sendFrameChunks(pokemonName, frames[frameIndex], function() {
+      frameIndex++;
+      window.setTimeout(sendNextFrame, 200);
+    });
   }
 
   sendNextFrame();
@@ -215,15 +396,7 @@ function sendRawImage(pokemonName, data) {
   var size = bytes.length;
   var chunkIndex = 0;
 
-  function sendNext() {
-    if (chunkIndex >= totalChunks) {
-      sendDownloadStatus('downloaded', pokemonName);
-      return;
-    }
-
-    var start = chunkIndex * chunkSize;
-    var end = Math.min(start + chunkSize, size);
-    var payload = base64Encode(bytes.subarray(start, end));
+  function sendRawChunkWithRetry(start, payload, retriesLeft, onSuccess, onFailure) {
     var dict = {
       image_chunk_index: chunkIndex,
       chunk_total: totalChunks,
@@ -234,35 +407,62 @@ function sendRawImage(pokemonName, data) {
     if (pokemonName) {
       dict.pokemon_name = pokemonName;
     }
+
     Pebble.sendAppMessage(dict, function() {
       console.log('Sent raw chunk', chunkIndex, 'of', totalChunks);
+      onSuccess();
     }, function(error) {
-      console.error('Send raw chunk failed:', error);
+      console.error('Send raw chunk failed:', error, 'retries left', retriesLeft);
+      if (retriesLeft > 0) {
+        window.setTimeout(function() {
+          sendRawChunkWithRetry(start, payload, retriesLeft - 1, onSuccess, onFailure);
+        }, 120);
+        return;
+      }
       sendDownloadStatus('download_failed', pokemonName);
-      return;
+      onFailure(error);
     });
-    chunkIndex++;
-    window.setTimeout(sendNext, 150);
+  }
+
+  function sendNext() {
+    if (chunkIndex >= totalChunks) {
+      sendDownloadStatus('downloaded', pokemonName);
+      return;
+    }
+
+    var start = chunkIndex * chunkSize;
+    var end = Math.min(start + chunkSize, size);
+    var payload = base64Encode(bytes.subarray(start, end));
+    sendRawChunkWithRetry(start, payload, 4, function() {
+      chunkIndex++;
+      window.setTimeout(sendNext, 60);
+    }, function() {
+      // failed status already sent in retry handler
+    });
   }
 
   sendNext();
 }
 
-function sendPokemonSelection(selectionIndex) {
-  var dict = { pokemon_id: selectionIndex };
+function sendPokemonSelection(selectionId) {
+  var dict = { pokemon_id: selectionId };
   Pebble.sendAppMessage(dict, function() {
-    console.log('Sent pokemon selection:', selectionIndex);
-    startRemoteDownload(selectionIndex);
+    console.log('Sent pokemon selection:', selectionId);
+    setStoredSelectionId(selectionId);
+    startRemoteDownload(selectionId);
   }, function(error) {
     console.error('AppMessage failed:', error);
     sendDownloadStatus('download_failed');
   });
 }
 
-function startRemoteDownload(selectionIndex) {
-  var pokemon = pokemonOptions[selectionIndex];
-  var urlName = pokemon.name.toLowerCase();
-  var url = 'https://example.com/pokemon/' + urlName + '.png';
+function startRemoteDownload(selectionId) {
+  var pokemon = getPokemonById(selectionId);
+  if (!pokemon) {
+    console.warn('Selection not found in options:', selectionId);
+    return;
+  }
+  var url = pokemon.apng_url;
 
   sendDownloadStatus('downloading', pokemon.name);
 
@@ -286,30 +486,60 @@ function startRemoteDownload(selectionIndex) {
   });
 }
 
-function showPokemonMenu() {
-  var menu = new UI.Menu({
-    sections: [{
-      title: 'Choose Pokemon',
-      items: pokemonOptions.map(function(pokemon) {
-        return { title: pokemon.name };
-      })
-    }]
-  });
-
-  menu.on('select', function(e) {
-    sendPokemonSelection(e.itemIndex);
-  });
-
-  menu.show();
+function ensureSelectionAndDownload() {
+  var storedSelectionId = getStoredSelectionId();
+  var selectedId = storedSelectionId;
+  if (selectedId === null || !getPokemonById(selectedId)) {
+    selectedId = getFallbackSelectionId();
+  }
+  sendPokemonSelection(selectedId);
 }
 
 Pebble.addEventListener('ready', function() {
   console.log('PebbleKit JS ready');
+  loadPokemonManifest(function(loaded) {
+    refreshClayConfig();
+    sendDownloadStatus(loaded ? 'manifest_loaded' : 'manifest_fallback');
+  });
 });
 
 Pebble.addEventListener('appmessage', function(e) {
   console.log('AppMessage received', JSON.stringify(e.payload));
   if (e.payload.download_status && e.payload.download_status === 'request_list') {
-    showPokemonMenu();
+    loadPokemonManifest(function(loaded) {
+      refreshClayConfig();
+      sendDownloadStatus(loaded ? 'manifest_loaded' : 'manifest_fallback');
+      ensureSelectionAndDownload();
+    });
   }
+});
+
+Pebble.addEventListener('showConfiguration', function() {
+  loadPokemonManifest(function(loaded) {
+    refreshClayConfig();
+    sendDownloadStatus(loaded ? 'manifest_loaded' : 'manifest_fallback');
+    Pebble.openURL(clay.generateUrl());
+  });
+});
+
+Pebble.addEventListener('webviewclosed', function(e) {
+  if (!e || !e.response) {
+    return;
+  }
+
+  var settings = clay.getSettings(e.response, false);
+  if (!settings || !settings.pokemon_id || settings.pokemon_id.value === undefined || settings.pokemon_id.value === null) {
+    return;
+  }
+
+  var selectedId = parseInt(settings.pokemon_id.value, 10);
+  if (isNaN(selectedId)) {
+    console.error('Invalid pokemon_id from config:', settings.pokemon_id.value);
+    return;
+  }
+
+  loadPokemonManifest(function(loaded) {
+    sendDownloadStatus(loaded ? 'manifest_loaded' : 'manifest_fallback');
+    sendPokemonSelection(selectedId);
+  });
 });

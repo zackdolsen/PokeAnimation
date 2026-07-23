@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 INPUT_DIR="input"
 INTERMEDIATE_DIR="output"
-FINAL_OUTPUT_DIR="../resources/apngs"
+FINAL_OUTPUT_DIR="../docs"
 TEMP_DIR="$(mktemp -d ./tmp.XXXXXX)"
 GIF2APNG="./gif2apng"
 
@@ -25,10 +25,11 @@ for GIF in "$INPUT_DIR"/*.gif; do
         -coalesce \
         -filter point \
         -resize 200% \
+        -loop 1 \
         "$TEMP_GIF"
 
     "$GIF2APNG" -z2 "$TEMP_GIF" "$INTERMEDIATE_PNG"
-    mv "$INTERMEDIATE_PNG" "$FINAL_PNG"
+    mv -f "$INTERMEDIATE_PNG" "$FINAL_PNG"
     rm -f "$INTERMEDIATE_PNG"
 
 done
