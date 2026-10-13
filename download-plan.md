@@ -1,104 +1,38 @@
-# PokeAnimation Companion Download Plan
+# PokeAnimation Download and Storage
 
-## Overview
-This plan records what has been implemented so far for the companion download flow and what remains to finish the original goal: downloading APNG sprite files from the phone, transferring them to the watch, persisting them on the watch, and playing them with the same animation behavior as the bundled resources.
+## Supported Platforms
 
-## What has been implemented
+The package targets Emery and Gabbro, which provide up to 1 MB of per-app persistent storage. The C SDK still limits each `persist_write_data()` value to 256 bytes, so downloaded assets are split into records.
 
-### Watch-side
-- Added AppMessage handling in `src/c/config.c` for:
-  - `pokemon_id` selection
-  - `download_status` updates
-  - APNG frame sequence transfer fields: `frame_count`, `frame_index`, `frame_delay`, `chunk_total`, `chunk_start`, `frame_size`, `frame_data`
-- Added runtime Base64 decode and chunk buffering for per-frame APNG transfer.
-- Implemented persisted downloaded frame sequences using `persist_write_data()` under key `PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE`.
-- Added `config_get_downloaded_frame_sequence()` in `src/c/config.c` / `src/c/config.h` to load persisted frame sequence data for the selected Pokemon.
-- Updated `src/c/watchface.c` to prefer downloaded frame sequences when available.
-- Extended `src/c/Animation.c` / `src/c/Animation.h` with `apng_animation_load_frame_sequence()` and timer-driven per-frame playback from raw PNG frame bytes.
-- Updated `src/c/pokemon.c` / `src/c/pokemon.h` to size sprite layers from downloaded frame data and start frame-sequence animation.
+## Download Flow
 
-### Companion-side
-- `src/pkjs/index.js` now downloads APNG files, decodes frames, and sends decoded frame payloads to the watch.
-- Companion-side support sends per-frame metadata plus chunked `frame_data` payloads for large frames.
-- `package.json` was updated with new AppMessage keys for `frame_count`, `frame_index`, `frame_delay`, `frame_size`, and `frame_data`.
+The companion loads Pokémon entries from `pokemon-manifest.json`. Entries may provide an `apng_url` or a `frame_manifest_url`. For frame manifests, the companion downloads each PNG frame and sends its bytes and delay through AppMessage. For APNG URLs, it decodes frames on the phone and uses the same frame-transfer protocol. A raw PNG transfer remains available as a fallback.
 
-### Build status
-- `pebble clean && pebble build` succeeds for both `gabbro` and `emery`.
-- The watch-side frame-sequence playback path is implemented and available for downloaded APNGs.
+The watch buffers one incoming frame, writes it to 256-byte persistent records when complete, and releases that frame's transfer buffer before receiving the next. A staging header and per-frame metadata allow interrupted writes to be discarded; the sequence becomes playable only after all frames are stored and the header is committed as ready. Playback reads the selected PNG frame from persistence on demand. The raw-image fallback is also stored in bounded records.
 
-## What still needs to be implemented
+On launch, the watch validates and restores the last committed frame sequence or raw image. If a valid cached asset exists, it avoids asking the companion to download it again. A storage write failure aborts the new sequence and leaves it uncommitted.
 
-### Remaining implementation work
-1. Harden the downloaded frame transfer flow in `src/pkjs/index.js` and `src/c/config.c`.
-   - Ensure complete frame chunk ordering, correct frame boundaries, and integrity validation.
-   - Add retry and failure recovery for missed or corrupted chunks.
-2. Improve status reporting in the companion and watch app during download and persistence.
-3. Verify downloaded frame sequence persistence across app restarts and selection changes.
-4. Add a formal test plan for downloaded frame sequence playback, restart persistence, and fallback behavior.
+## Build and Smoke Test
 
-## Current blocker
-- The current blocker is transfer robustness and verification rather than animation support.
-- The watch already supports persisted frame-sequence playback; the remaining gap is reliable chunked transfer, error handling, and persistence validation.
+```bash
+pebble build
+pebble install --emulator gabbro --vnc
+pebble screenshot /tmp/pokeanimation.png --emulator gabbro --vnc --no-open
+```
 
-## Files changed
-- `src/c/config.c`
-- `src/c/config.h`
-- `src/c/watchface.c`
-- `src/c/Animation.c`
-- `src/c/Animation.h`
-- `src/c/pokemon.c`
-- `src/c/pokemon.h`
-- `src/pkjs/index.js`
-- `package.json` (message keys finalization)
+Verify that the watch shows the downloaded animation and that its frame counter advances. Exit and relaunch the app to verify the saved sequence is restored. Repeat on Emery hardware or emulator; the current runtime smoke test was performed on Gabbro.
 
-## How to test and verify the current code
+## Done
 
-### Build and install
-1. Run:
-   ```bash
-   cd /Users/zackdolsen/Documents/Pebble/PokeAnimation
-   pebble clean && pebble build
-   pebble install --emulator gabbro --vnc
-   ```
-2. Confirm the build succeeds and the app installs to the emulator.
+- Restrict builds to Emery and Gabbro; account for the 1 MB app storage limit and 256-byte maximum persisted record.
+- Transfer and persist downloaded frame sequences in bounded records, restore committed data on launch, and start playback from stored frames.
+- Build passes for both targets. On Gabbro, UPNG decoded the Oshowatt APNG into 295 frames and the fresh sequence started from persisted storage.
+- Preserve PNG alpha during UPNG frame conversion. A fresh Gabbro screenshot confirms the sprite background is transparent, and runtime logs show the corrected sequence advancing through frames.
 
-### Verify companion messaging
-1. Start the app in the emulator.
-2. Look for the watch-side status message transitions:
-   - `Downloading`
-   - `Image saved`
-3. Check the companion log output for `Sent chunk` messages.
-4. Check the watch log output for `Received chunk` messages and `Image saved`.
+## Remaining Verification
 
-### Verify persistence
-1. After a successful transfer, close and reopen the watch app.
-2. Confirm the selection handler still prefers the persisted downloaded image bytes.
-3. Observe whether the watch displays the sprite image.
-
-### Testing the actual transfer
-1. Make sure `src/pkjs/index.js` points to a valid APNG URL.
-   - Example: `https://example.com/pokemon/victini.png`
-2. Trigger a Pokemon selection from the companion menu.
-3. Watch for the AppMessage chunk transfer logs in the JS console and watch logs.
-4. Confirm the watch saves the downloaded image to persistence under key `2`.
-
-## Instructions for the next coding agent
-1. Review the current implementation in the files listed above.
-2. Confirm the runtime API limitation: no `gbitmap_sequence_create_with_data` or equivalent.
-3. Decide on a strategy to play downloaded APNGs:
-   - custom APNG decoder on-device, or
-   - frame-by-frame transfer, or
-   - alternate format with runtime animation support.
-4. Implement the chosen strategy and update the plan file with newly completed work.
-
-## Implementation next steps
-- Add watch-side support for `frame_count`, `frame_index`, `frame_delay`, and chunked `frame_data` payloads.
-- Persist received frame sequence metadata and frame bytes to storage.
-- Implement playback code that decodes PNG frame bytes and animates them using each frame's delay.
-- Add error recovery for missing frame chunks, invalid frame sequence order, and failed decode attempts.
-- Add a verification section that confirms downloaded animation behavior matches bundled APNG timing.
-
-## Notes for the user
-- Your downloaded APNG bytes are being transferred and persisted correctly.
-- The current missing piece is true animated playback of the downloaded APNG on the watch.
-- If you want, I can continue by exploring a frame-transfer or custom APNG decoder approach next.
+- Relaunch the app after the corrected transfer and confirm the persisted animation still has transparency.
+- Run the runtime smoke test on Emery hardware or emulator.
+- Exercise a selection change during an active animation and confirm the completed replacement is committed correctly.
+- Test a sequence near the available storage limit and confirm a failed write does not mark partial data ready.
+- Verify selection changes and app updates preserve or clear stored records as intended on both target platforms.

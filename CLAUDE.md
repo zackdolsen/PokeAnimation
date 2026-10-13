@@ -6,15 +6,15 @@ alwaysApply: true
 
 This is a Pebble smartwatch application written in C using the Pebble SDK.
 
+## Progress Tracking
+
+Implementation status and remaining verification are tracked in [download-plan.md](download-plan.md).
+
 ## Supported Platforms
 
-The app targets multiple Pebble watch models:
-- aplite (Pebble classic)
-- basalt (Pebble Time)
-- chalk (Pebble Time Round)
-- diorite (Pebble 2)
+The app targets only platforms with 1 MB of per-app persistent storage:
 - emery (Pebble Time 2)
-- flint (Pebble 2 Duo)
+- gabbro (Pebble 2 Duo)
 
 ## Commands
 
@@ -26,7 +26,7 @@ pebble build
 pebble clean
 
 # Install the app on specific emulator
-pebble install --emulator basalt
+pebble install --emulator gabbro
 
 # Screenshot the running emulator
 pebble screenshot --scale 6 --no-open screenshot.png
@@ -39,9 +39,9 @@ If you need more information on the `pebble` command or a sub-command, append `-
 If you're running in an environment without a window server (e.g., headless Linux, Docker, CI), you must add `--vnc` to **all commands that interact with the emulator**. This includes app installs, screenshots, button presses, and any `emu-*` commands:
 
 ```bash
-pebble install --emulator basalt --vnc
+pebble install --emulator gabbro --vnc
 pebble screenshot --vnc --scale 6 --no-open screenshot.png
-pebble emu-button --emulator basalt --vnc click select
+pebble emu-button --emulator gabbro --vnc click select
 ```
 
 The `--vnc` flag enables a VNC-based display backend that doesn't require X11.

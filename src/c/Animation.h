@@ -10,12 +10,12 @@ typedef struct {
   uint32_t resource_id;
   int16_t x_offset;
   int16_t y_offset;
-  const uint8_t * const *frame_datas;
   const size_t *frame_sizes;
   const uint32_t *frame_delays;
   uint16_t frame_count;
   uint16_t current_frame_index;
     uint16_t resource_frame_count;
+    uint8_t downloaded_selected_index;
 } APNGAnimation;
 
 void apng_animation_load(
@@ -32,10 +32,10 @@ bool apng_animation_load_png_data(
 bool apng_animation_load_frame_sequence(
     APNGAnimation *anim,
     BitmapLayer *layer,
-    const uint8_t * const *frame_datas,
     const size_t *frame_sizes,
     const uint32_t *frame_delays,
-    uint16_t frame_count);
+    uint16_t frame_count,
+    uint8_t selected_index);
 
 void apng_animation_start(APNGAnimation *anim);
 

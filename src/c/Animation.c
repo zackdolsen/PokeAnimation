@@ -1,6 +1,63 @@
 #include "Animation.h"
 #include <pebble.h>
+#include "config.h"
 #include "watchface.h"
+#include <string.h>
+
+static void prv_restore_png_palette_transparency(GBitmap *bitmap, const uint8_t *png_data, size_t png_data_size)
+{
+  static const uint8_t png_signature[] = { 137, 80, 78, 71, 13, 10, 26, 10 };
+  if (!bitmap || !png_data || png_data_size < sizeof(png_signature) || memcmp(png_data, png_signature, sizeof(png_signature)) != 0)
+  {
+    return;
+  }
+
+  GBitmapFormat format = gbitmap_get_format(bitmap);
+  size_t palette_count = 0;
+  switch (format)
+  {
+    case GBitmapFormat1BitPalette: palette_count = 2; break;
+    case GBitmapFormat2BitPalette: palette_count = 4; break;
+    case GBitmapFormat4BitPalette: palette_count = 16; break;
+    default: return;
+  }
+
+  GColor *palette = gbitmap_get_palette(bitmap);
+  if (!palette)
+  {
+    return;
+  }
+
+  for (size_t offset = sizeof(png_signature); png_data_size - offset >= 12; )
+  {
+    uint32_t chunk_size = ((uint32_t)png_data[offset] << 24) |
+        ((uint32_t)png_data[offset + 1] << 16) |
+        ((uint32_t)png_data[offset + 2] << 8) |
+        png_data[offset + 3];
+    if (chunk_size > png_data_size - offset - 12)
+    {
+      return;
+    }
+
+    const uint8_t *chunk_type = png_data + offset + 4;
+    const uint8_t *chunk_data = png_data + offset + 8;
+    if (memcmp(chunk_type, "tRNS", 4) == 0)
+    {
+      size_t transparency_count = chunk_size < palette_count ? chunk_size : palette_count;
+      for (size_t i = 0; i < transparency_count; i++)
+      {
+        palette[i].argb = (palette[i].argb & 0x3Fu) | (chunk_data[i] == 255 ? 0xC0u : 0);
+      }
+      return;
+    }
+
+    if (memcmp(chunk_type, "IEND", 4) == 0)
+    {
+      return;
+    }
+    offset += (size_t)chunk_size + 12;
+  }
+}
 
 static void prv_set_first_resource_frame(APNGAnimation *anim)
 {
@@ -51,12 +108,20 @@ static uint16_t prv_count_resource_frames(uint32_t resource_id)
 
 static void prv_reset_to_first_downloaded_frame(APNGAnimation *anim)
 {
-  if (!anim->layer || !anim->frame_datas || !anim->frame_sizes || anim->frame_count == 0)
+  if (!anim->layer || !anim->frame_sizes || anim->frame_count == 0 || anim->downloaded_selected_index == UINT8_MAX)
   {
     return;
   }
 
-  GBitmap *first_bitmap = gbitmap_create_from_png_data(anim->frame_datas[0], anim->frame_sizes[0]);
+  uint8_t *frame_data = NULL;
+  size_t frame_size = 0;
+  if (!config_get_downloaded_frame_data(0, &frame_data, &frame_size, anim->downloaded_selected_index))
+  {
+    return;
+  }
+
+  GBitmap *first_bitmap = gbitmap_create_from_png_data(frame_data, frame_size);
+  prv_restore_png_palette_transparency(first_bitmap, frame_data, frame_size);
   if (!first_bitmap)
   {
     return;
@@ -82,7 +147,7 @@ static void apng_timer_handler(void *context)
     return;
   }
 
-  if (anim->frame_count > 0 && anim->frame_datas && anim->frame_sizes && anim->frame_delays)
+  if (anim->frame_count > 0 && anim->frame_sizes && anim->frame_delays && anim->downloaded_selected_index != UINT8_MAX)
   {
     uint16_t frame_index = anim->current_frame_index;
     if (frame_index >= anim->frame_count)
@@ -94,15 +159,30 @@ static void apng_timer_handler(void *context)
       return;
     }
 
-    GBitmap *next_bitmap = gbitmap_create_from_png_data(anim->frame_datas[frame_index], anim->frame_sizes[frame_index]);
+    uint8_t *frame_data = NULL;
+    size_t frame_size = 0;
+    if (!config_get_downloaded_frame_data(frame_index, &frame_data, &frame_size, anim->downloaded_selected_index))
+    {
+      APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to load persisted frame %u", frame_index);
+      watchface_set_debug_frame_progress(anim->current_frame_index, anim->frame_count);
+      anim->animating = false;
+      anim->timer = NULL;
+      return;
+    }
+
+    GBitmap *next_bitmap = gbitmap_create_from_png_data(frame_data, frame_size);
+    prv_restore_png_palette_transparency(next_bitmap, frame_data, frame_size);
     if (!next_bitmap)
     {
+      config_release_downloaded_frame_data(frame_index, anim->downloaded_selected_index);
       APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to create frame bitmap %u", frame_index);
       watchface_set_debug_frame_progress(anim->current_frame_index, anim->frame_count);
       anim->animating = false;
       anim->timer = NULL;
       return;
     }
+
+    config_release_downloaded_frame_data(frame_index, anim->downloaded_selected_index);
 
     if (anim->bitmap)
     {
@@ -186,12 +266,12 @@ void apng_animation_load(APNGAnimation *anim, BitmapLayer *layer, uint32_t resou
   anim->layer = layer;
   anim->animating = false;
   anim->timer = NULL;
-  anim->frame_datas = NULL;
   anim->frame_sizes = NULL;
   anim->frame_delays = NULL;
   anim->frame_count = 0;
   anim->current_frame_index = 0;
   anim->resource_frame_count = 0;
+  anim->downloaded_selected_index = UINT8_MAX;
 
   anim->resource_frame_count = prv_count_resource_frames(resource_id);
 
@@ -239,12 +319,12 @@ bool apng_animation_load_png_data(APNGAnimation *anim, BitmapLayer *layer, const
   anim->layer = layer;
   anim->animating = false;
   anim->timer = NULL;
-  anim->frame_datas = NULL;
   anim->frame_sizes = NULL;
   anim->frame_delays = NULL;
   anim->frame_count = 0;
   anim->current_frame_index = 0;
   anim->resource_frame_count = 0;
+  anim->downloaded_selected_index = UINT8_MAX;
 
   anim->bitmap = gbitmap_create_from_png_data(png_data, png_data_size);
   if (!anim->bitmap)
@@ -252,6 +332,8 @@ bool apng_animation_load_png_data(APNGAnimation *anim, BitmapLayer *layer, const
     APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to create GBitmap from PNG data");
     return false;
   }
+
+  prv_restore_png_palette_transparency(anim->bitmap, png_data, png_data_size);
 
   bitmap_layer_set_bitmap(layer, anim->bitmap);
   layer_mark_dirty(bitmap_layer_get_layer(layer));
@@ -262,10 +344,10 @@ bool apng_animation_load_png_data(APNGAnimation *anim, BitmapLayer *layer, const
 bool apng_animation_load_frame_sequence(
     APNGAnimation *anim,
     BitmapLayer *layer,
-    const uint8_t * const *frame_datas,
     const size_t *frame_sizes,
     const uint32_t *frame_delays,
-    uint16_t frame_count)
+  uint16_t frame_count,
+  uint8_t selected_index)
 {
   APP_LOG(APP_LOG_LEVEL_DEBUG, "ENTERING apng_animation_load_frame_sequence");
 
@@ -284,19 +366,27 @@ bool apng_animation_load_frame_sequence(
   anim->layer = layer;
   anim->animating = false;
   anim->timer = NULL;
-  anim->frame_datas = frame_datas;
   anim->frame_sizes = frame_sizes;
   anim->frame_delays = frame_delays;
   anim->frame_count = frame_count;
   anim->current_frame_index = 0;
   anim->resource_frame_count = 0;
+  anim->downloaded_selected_index = selected_index;
 
-  if (frame_count == 0 || !frame_datas || !frame_sizes || !frame_delays)
+  if (frame_count == 0 || !frame_sizes || !frame_delays)
   {
     return false;
   }
 
-  anim->bitmap = gbitmap_create_from_png_data(frame_datas[0], frame_sizes[0]);
+  uint8_t *frame_data = NULL;
+  size_t frame_size = 0;
+  if (!config_get_downloaded_frame_data(0, &frame_data, &frame_size, anim->downloaded_selected_index))
+  {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to load first persisted frame");
+    return false;
+  }
+
+  anim->bitmap = gbitmap_create_from_png_data(frame_data, frame_size);
   if (!anim->bitmap)
   {
     APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to create initial frame bitmap");
@@ -305,6 +395,8 @@ bool apng_animation_load_frame_sequence(
     watchface_set_debug_frame_progress(0, 0);
     return false;
   }
+
+  prv_restore_png_palette_transparency(anim->bitmap, frame_data, frame_size);
 
   bitmap_layer_set_bitmap(layer, anim->bitmap);
   layer_mark_dirty(bitmap_layer_get_layer(layer));
@@ -321,7 +413,7 @@ void apng_animation_start(APNGAnimation *anim)
 
   anim->animating = true;
 
-  if (anim->frame_count > 0 && anim->frame_datas && anim->frame_sizes && anim->frame_delays)
+  if (anim->frame_count > 0 && anim->frame_sizes && anim->frame_delays && anim->downloaded_selected_index != UINT8_MAX)
   {
     anim->current_frame_index = 0;
     watchface_set_debug_frame_progress(0, anim->frame_count);
@@ -370,7 +462,7 @@ void apng_animation_stop(APNGAnimation *anim)
     anim->timer = NULL;
   }
 
-  if (anim->frame_count > 0 && anim->frame_datas && anim->frame_sizes)
+  if (anim->frame_count > 0 && anim->frame_sizes && anim->downloaded_selected_index != UINT8_MAX)
   {
     anim->current_frame_index = 0;
     watchface_set_debug_frame_progress(0, anim->frame_count);

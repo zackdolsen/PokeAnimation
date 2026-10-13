@@ -1,4 +1,5 @@
 #include <pebble.h>
+#include "config.h"
 #include "pokemon.h"
 
 static BitmapLayer *s_sprite_layer;
@@ -68,16 +69,23 @@ bool pokemon_set_animation_from_png_data(APNGAnimation *anim, Layer *parent_laye
   return ok;
 }
 
-bool pokemon_set_animation_from_frame_sequence(APNGAnimation *anim, Layer *parent_layer, GRect parent_bounds, const uint8_t * const *frame_datas, const size_t *frame_sizes, const uint32_t *frame_delays, uint16_t frame_count, int16_t x_offset, int16_t y_offset) {
+bool pokemon_set_animation_from_frame_sequence(APNGAnimation *anim, Layer *parent_layer, GRect parent_bounds, const size_t *frame_sizes, const uint32_t *frame_delays, uint16_t frame_count, uint8_t selected_index, int16_t x_offset, int16_t y_offset) {
   anim->resource_id = 0;
   anim->x_offset = x_offset;
   anim->y_offset = y_offset;
 
-  if (frame_count == 0 || !frame_datas || !frame_sizes || !frame_delays) {
+  if (frame_count == 0 || !frame_sizes || !frame_delays) {
     return false;
   }
 
-  GBitmap *temp_bitmap = gbitmap_create_from_png_data(frame_datas[0], frame_sizes[0]);
+  uint8_t *first_frame_data = NULL;
+  size_t first_frame_size = 0;
+  if (!config_get_downloaded_frame_data(0, &first_frame_data, &first_frame_size, selected_index)) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to load first persisted frame for sizing");
+    return false;
+  }
+
+  GBitmap *temp_bitmap = gbitmap_create_from_png_data(first_frame_data, first_frame_size);
   if (!temp_bitmap) {
     APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to create temp bitmap for first frame");
     return false;
@@ -91,7 +99,7 @@ bool pokemon_set_animation_from_frame_sequence(APNGAnimation *anim, Layer *paren
   prv_destroy_sprite_layer();
 
   prv_create_sprite_layer(anim, parent_layer, parent_bounds, sprite_size);
-  bool ok = apng_animation_load_frame_sequence(anim, s_sprite_layer, frame_datas, frame_sizes, frame_delays, frame_count);
+  bool ok = apng_animation_load_frame_sequence(anim, s_sprite_layer, frame_sizes, frame_delays, frame_count, selected_index);
   return ok;
 }
 

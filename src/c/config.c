@@ -34,12 +34,56 @@ static const char * const s_pokemon_names[] = {
 #define PERSIST_KEY_SELECTED_POKEMON 1
 #define PERSIST_KEY_DOWNLOADED_IMAGE 2
 #define PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE 3
+#define FRAME_STORE_MAGIC 0x504F4B45u
+#define IMAGE_STORE_MAGIC 0x504F4B49u
+#define STORAGE_FORMAT_VERSION 2
+#define STORAGE_STATE_STAGING 1
+#define STORAGE_STATE_READY 2
+#define FRAME_DATA_KEY_BASE 0x10000000u
+#define IMAGE_DATA_KEY_BASE 0x30000000u
+#define FRAME_META_KEY_BASE 0x40000000u
+#define STORAGE_BLOCK_SIZE PERSIST_DATA_MAX_LENGTH
+#define MAX_STORAGE_BLOCKS 4096u
+
+typedef struct {
+  uint32_t magic;
+  uint16_t frame_count;
+  uint8_t selected_index;
+  uint8_t version;
+  uint8_t state;
+} FrameStoreHeader;
+
+typedef struct {
+  uint32_t size;
+  uint32_t delay;
+} FrameStoreInfo;
+
+typedef struct {
+  uint32_t magic;
+  uint32_t size;
+  uint8_t selected_index;
+  uint8_t version;
+  uint8_t state;
+} ImageStoreHeader;
 
 static const size_t s_pokemon_count = sizeof(s_pokemon_options) / sizeof(s_pokemon_options[0]);
 static PokemonSelectedHandler s_selection_handler = NULL;
 static uint8_t s_frame_pokemon_index = UINT8_MAX;
 static uint8_t s_pending_selected_index = UINT8_MAX;
 static uint8_t s_image_pokemon_index = UINT8_MAX;
+static bool s_has_cached_download = false;
+
+static uint32_t prv_frame_data_key(uint16_t frame_index, uint32_t block_index) {
+  return FRAME_DATA_KEY_BASE + (uint32_t)frame_index * MAX_STORAGE_BLOCKS + block_index;
+}
+
+static uint32_t prv_frame_meta_key(uint16_t frame_index) {
+  return FRAME_META_KEY_BASE + frame_index;
+}
+
+static uint32_t prv_image_data_key(uint32_t block_index) {
+  return IMAGE_DATA_KEY_BASE + block_index;
+}
 
 static uint8_t *s_image_buffer = NULL;
 static size_t s_image_size = 0;
@@ -134,40 +178,65 @@ static void prv_notify_selection(void) {
 }
 
 static void prv_delete_persisted_image(void) {
-  if (persist_exists(PERSIST_KEY_DOWNLOADED_IMAGE)) {
-    persist_delete(PERSIST_KEY_DOWNLOADED_IMAGE);
+  if (!persist_exists(PERSIST_KEY_DOWNLOADED_IMAGE)) {
+    return;
   }
+
+  ImageStoreHeader header = {0};
+  int read_size = persist_read_data(PERSIST_KEY_DOWNLOADED_IMAGE, &header, sizeof(header));
+  if (read_size == sizeof(header) && header.magic == IMAGE_STORE_MAGIC && header.version <= STORAGE_FORMAT_VERSION) {
+    uint32_t block_count = (header.size + STORAGE_BLOCK_SIZE - 1) / STORAGE_BLOCK_SIZE;
+    if (block_count <= MAX_STORAGE_BLOCKS) {
+      for (uint32_t i = 0; i < block_count; i++) {
+        uint32_t key = prv_image_data_key(i);
+        if (persist_exists(key)) {
+          persist_delete(key);
+        }
+      }
+    }
+  }
+  persist_delete(PERSIST_KEY_DOWNLOADED_IMAGE);
 }
 
 static void prv_delete_persisted_frame_sequence(void) {
-  if (persist_exists(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE)) {
-    persist_delete(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE);
+  if (!persist_exists(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE)) {
+    return;
   }
+
+  FrameStoreHeader header = {0};
+  int read_size = persist_read_data(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE, &header, sizeof(header));
+  if (read_size == sizeof(header) && header.magic == FRAME_STORE_MAGIC && header.version <= STORAGE_FORMAT_VERSION) {
+    for (uint16_t frame_index = 0; frame_index < header.frame_count; frame_index++) {
+      FrameStoreInfo info = {0};
+      uint32_t meta_key = prv_frame_meta_key(frame_index);
+      int meta_size = persist_read_data(meta_key, &info, sizeof(info));
+      if (meta_size == sizeof(info) && info.size > 0) {
+        uint32_t block_count = (info.size + STORAGE_BLOCK_SIZE - 1) / STORAGE_BLOCK_SIZE;
+        if (block_count <= MAX_STORAGE_BLOCKS) {
+          for (uint32_t block_index = 0; block_index < block_count; block_index++) {
+            uint32_t data_key = prv_frame_data_key(frame_index, block_index);
+            if (persist_exists(data_key)) {
+              persist_delete(data_key);
+            }
+          }
+        }
+      }
+      if (persist_exists(meta_key)) {
+        persist_delete(meta_key);
+      }
+    }
+  }
+  persist_delete(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE);
 }
 
-static void prv_write_u16(uint8_t *dst, uint16_t value) {
-  dst[0] = value & 0xFF;
-  dst[1] = (value >> 8) & 0xFF;
-}
-
-static void prv_write_u32(uint8_t *dst, uint32_t value) {
-  dst[0] = value & 0xFF;
-  dst[1] = (value >> 8) & 0xFF;
-  dst[2] = (value >> 16) & 0xFF;
-  dst[3] = (value >> 24) & 0xFF;
-}
-
-static uint16_t prv_read_u16(const uint8_t *src) {
-  return (uint16_t)(src[0] | (src[1] << 8));
-}
-
-static uint32_t prv_read_u32(const uint8_t *src) {
-  return (uint32_t)(src[0] | (src[1] << 8) | (src[2] << 16) | (src[3] << 24));
-}
-
-static bool prv_load_persisted_frame_sequence(void);
-static bool prv_save_persisted_frame_sequence(void);
 static bool prv_allocate_frame_sequence(uint32_t frame_count);
+static bool prv_load_persisted_frame_sequence(void);
+static bool prv_begin_frame_storage(uint16_t frame_count, uint8_t selected_index);
+static bool prv_persist_frame(uint16_t frame_index);
+static bool prv_finish_frame_storage(void);
+static bool prv_persist_image(const uint8_t *data, size_t size, uint8_t selected_index);
+static bool prv_persisted_image_available(uint8_t selected_index);
+static void prv_save_selection(void);
 
 static void prv_reset_image_buffer(void) {
   if (s_image_buffer) {
@@ -209,40 +278,66 @@ static void prv_reset_frame_sequence(void) {
   s_frame_pokemon_index = UINT8_MAX;
 }
 
-static bool prv_save_persisted_frame_sequence(void) {
-  if (!s_frame_sequence_ready || s_frame_count == 0 || s_frame_pokemon_index == UINT8_MAX) {
+static bool prv_begin_frame_storage(uint16_t frame_count, uint8_t selected_index) {
+  if (frame_count == 0) {
     return false;
   }
 
-  size_t total_size = 1 + 1 + 2;
-  for (uint16_t i = 0; i < s_frame_count; i++) {
-    total_size += 4 + 4 + s_frame_size[i];
-  }
+  prv_delete_persisted_frame_sequence();
+  FrameStoreHeader header = {
+    .magic = FRAME_STORE_MAGIC,
+    .frame_count = frame_count,
+    .selected_index = selected_index,
+    .version = STORAGE_FORMAT_VERSION,
+    .state = STORAGE_STATE_STAGING,
+  };
+  return persist_write_data(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE, &header, sizeof(header)) == sizeof(header);
+}
 
-  uint8_t *buffer = malloc(total_size);
-  if (!buffer) {
+static bool prv_persist_frame(uint16_t frame_index) {
+  if (frame_index >= s_frame_count || !s_frame_data[frame_index] || s_frame_size[frame_index] == 0 ||
+      s_frame_size[frame_index] > (size_t)STORAGE_BLOCK_SIZE * MAX_STORAGE_BLOCKS) {
     return false;
   }
 
-  uint8_t *ptr = buffer;
-  *ptr++ = 1;
-  *ptr++ = s_frame_pokemon_index;
-  prv_write_u16(ptr, s_frame_count);
-  ptr += 2;
-
-  for (uint16_t i = 0; i < s_frame_count; i++) {
-    prv_write_u32(ptr, s_frame_delay[i]);
-    ptr += 4;
-    prv_write_u32(ptr, (uint32_t)s_frame_size[i]);
-    ptr += 4;
-    memcpy(ptr, s_frame_data[i], s_frame_size[i]);
-    ptr += s_frame_size[i];
+  FrameStoreInfo info = {
+    .size = (uint32_t)s_frame_size[frame_index],
+    .delay = s_frame_delay[frame_index],
+  };
+  uint32_t meta_key = prv_frame_meta_key(frame_index);
+  if (persist_write_data(meta_key, &info, sizeof(info)) != sizeof(info)) {
+    return false;
   }
 
-  int32_t written = persist_write_data(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE, buffer, total_size);
-  bool saved = written == (int32_t)total_size;
-  free(buffer);
-  return saved;
+  for (size_t offset = 0, block_index = 0; offset < s_frame_size[frame_index]; block_index++) {
+    size_t block_size = s_frame_size[frame_index] - offset;
+    if (block_size > STORAGE_BLOCK_SIZE) {
+      block_size = STORAGE_BLOCK_SIZE;
+    }
+    uint32_t data_key = prv_frame_data_key(frame_index, (uint32_t)block_index);
+    if (persist_write_data(data_key, s_frame_data[frame_index] + offset, block_size) != (int)block_size) {
+      return false;
+    }
+    offset += block_size;
+  }
+
+  return true;
+}
+
+static bool prv_finish_frame_storage(void) {
+  if (s_frame_complete_count != s_frame_count) {
+    return false;
+  }
+  FrameStoreHeader header = {0};
+  if (persist_read_data(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE, &header, sizeof(header)) != sizeof(header) ||
+      header.magic != FRAME_STORE_MAGIC || header.version != STORAGE_FORMAT_VERSION ||
+      header.state != STORAGE_STATE_STAGING || header.frame_count != s_frame_count ||
+      header.selected_index != s_frame_pokemon_index) {
+    return false;
+  }
+
+  header.state = STORAGE_STATE_READY;
+  return persist_write_data(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE, &header, sizeof(header)) == sizeof(header);
 }
 
 static bool prv_load_persisted_frame_sequence(void) {
@@ -250,80 +345,137 @@ static bool prv_load_persisted_frame_sequence(void) {
     return false;
   }
 
-  size_t size = persist_get_size(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE);
-  if (size < 4) {
+  FrameStoreHeader header = {0};
+  int header_size = persist_read_data(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE, &header, sizeof(header));
+  if (header_size != sizeof(header) || header.magic != FRAME_STORE_MAGIC) {
+    persist_delete(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE);
     return false;
   }
-
-  uint8_t *buffer = malloc(size);
-  if (!buffer) {
+  if (header.version != STORAGE_FORMAT_VERSION) {
+    persist_delete(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE);
     return false;
   }
-
-  persist_read_data(PERSIST_KEY_DOWNLOADED_FRAME_SEQUENCE, buffer, size);
-  uint8_t *ptr = buffer;
-  size_t remaining = size;
-
-  uint8_t version = *ptr++;
-  uint8_t pokemon_index = *ptr++;
-  ptr += 2;
-  remaining -= 4;
-
-  if (version != 1) {
-    free(buffer);
-    return false;
-  }
-
-  uint16_t frame_count = prv_read_u16(buffer + 2);
-  if (frame_count == 0) {
-    free(buffer);
+  if (header.state != STORAGE_STATE_READY || header.frame_count == 0) {
+    prv_delete_persisted_frame_sequence();
     return false;
   }
 
   prv_reset_frame_sequence();
-  if (!prv_allocate_frame_sequence(frame_count)) {
-    free(buffer);
+  if (!prv_allocate_frame_sequence(header.frame_count)) {
     return false;
   }
 
-  s_frame_pokemon_index = pokemon_index;
-  s_frame_sequence_ready = true;
-  s_frame_complete_count = frame_count;
-
-  ptr = buffer + 4;
-
-  for (uint16_t i = 0; i < frame_count; i++) {
-    if (remaining < 8) {
-      prv_reset_frame_sequence();
-      free(buffer);
-      return false;
-    }
-    s_frame_delay[i] = prv_read_u32(ptr);
-    ptr += 4;
-    s_frame_size[i] = prv_read_u32(ptr);
-    ptr += 4;
-    remaining -= 8;
-
-    if (remaining < s_frame_size[i]) {
-      prv_reset_frame_sequence();
-      free(buffer);
-      return false;
+  size_t total_size = sizeof(header);
+  for (uint16_t frame_index = 0; frame_index < header.frame_count; frame_index++) {
+    FrameStoreInfo info = {0};
+    uint32_t meta_key = prv_frame_meta_key(frame_index);
+    int meta_size = persist_read_data(meta_key, &info, sizeof(info));
+    if (meta_size != sizeof(info) || info.size == 0 || info.size > (uint32_t)STORAGE_BLOCK_SIZE * MAX_STORAGE_BLOCKS) {
+      goto load_failed;
     }
 
-    s_frame_data[i] = malloc(s_frame_size[i]);
-    if (!s_frame_data[i]) {
-      prv_reset_frame_sequence();
-      free(buffer);
-      return false;
+    s_frame_size[frame_index] = info.size;
+    s_frame_delay[frame_index] = info.delay;
+    s_frame_received[frame_index] = info.size;
+    s_frame_complete[frame_index] = true;
+    s_frame_complete_count++;
+    total_size += sizeof(info) + info.size;
+
+    uint32_t block_count = (info.size + STORAGE_BLOCK_SIZE - 1) / STORAGE_BLOCK_SIZE;
+    for (uint32_t block_index = 0; block_index < block_count; block_index++) {
+      size_t expected_size = info.size - (size_t)block_index * STORAGE_BLOCK_SIZE;
+      if (expected_size > STORAGE_BLOCK_SIZE) {
+        expected_size = STORAGE_BLOCK_SIZE;
+      }
+      if (persist_get_size(prv_frame_data_key(frame_index, block_index)) != (int)expected_size) {
+        goto load_failed;
+      }
     }
-    memcpy(s_frame_data[i], ptr, s_frame_size[i]);
-    ptr += s_frame_size[i];
-    remaining -= s_frame_size[i];
-    s_frame_received[i] = s_frame_size[i];
-    s_frame_complete[i] = true;
   }
 
-  free(buffer);
+  if (total_size > persist_get_max_size()) {
+    goto load_failed;
+  }
+
+  s_frame_pokemon_index = header.selected_index;
+  s_frame_sequence_ready = true;
+  if (header.selected_index < s_pokemon_count) {
+    s_pokemon = s_pokemon_options[header.selected_index];
+  } else {
+    s_pokemon = s_default_dynamic_pokemon;
+  }
+  s_pokemon.selected_index = header.selected_index;
+  prv_save_selection();
+  return true;
+
+load_failed:
+  prv_reset_frame_sequence();
+  prv_delete_persisted_frame_sequence();
+  return false;
+}
+
+static bool prv_persist_image(const uint8_t *data, size_t size, uint8_t selected_index) {
+  if (!data || size == 0 || size > (size_t)STORAGE_BLOCK_SIZE * MAX_STORAGE_BLOCKS ||
+      size + sizeof(ImageStoreHeader) > persist_get_max_size()) {
+    return false;
+  }
+
+  prv_delete_persisted_image();
+  ImageStoreHeader header = {
+    .magic = IMAGE_STORE_MAGIC,
+    .size = (uint32_t)size,
+    .selected_index = selected_index,
+    .version = STORAGE_FORMAT_VERSION,
+    .state = STORAGE_STATE_STAGING,
+  };
+  if (persist_write_data(PERSIST_KEY_DOWNLOADED_IMAGE, &header, sizeof(header)) != sizeof(header)) {
+    return false;
+  }
+
+  for (size_t offset = 0, block_index = 0; offset < size; block_index++) {
+    size_t block_size = size - offset;
+    if (block_size > STORAGE_BLOCK_SIZE) {
+      block_size = STORAGE_BLOCK_SIZE;
+    }
+    if (persist_write_data(prv_image_data_key((uint32_t)block_index), data + offset, block_size) != (int)block_size) {
+      prv_delete_persisted_image();
+      return false;
+    }
+    offset += block_size;
+  }
+
+  header.state = STORAGE_STATE_READY;
+  if (persist_write_data(PERSIST_KEY_DOWNLOADED_IMAGE, &header, sizeof(header)) != sizeof(header)) {
+    prv_delete_persisted_image();
+    return false;
+  }
+  return true;
+}
+
+static bool prv_persisted_image_available(uint8_t selected_index) {
+  if (!persist_exists(PERSIST_KEY_DOWNLOADED_IMAGE)) {
+    return false;
+  }
+
+  ImageStoreHeader header = {0};
+  int header_size = persist_read_data(PERSIST_KEY_DOWNLOADED_IMAGE, &header, sizeof(header));
+  if (header_size != sizeof(header) || header.magic != IMAGE_STORE_MAGIC ||
+      header.version != STORAGE_FORMAT_VERSION || header.state != STORAGE_STATE_READY ||
+      header.selected_index != selected_index || header.size == 0 ||
+      header.size > (uint32_t)STORAGE_BLOCK_SIZE * MAX_STORAGE_BLOCKS) {
+    return false;
+  }
+
+  uint32_t block_count = (header.size + STORAGE_BLOCK_SIZE - 1) / STORAGE_BLOCK_SIZE;
+  for (uint32_t block_index = 0; block_index < block_count; block_index++) {
+    size_t expected_size = header.size - (size_t)block_index * STORAGE_BLOCK_SIZE;
+    if (expected_size > STORAGE_BLOCK_SIZE) {
+      expected_size = STORAGE_BLOCK_SIZE;
+    }
+    if (persist_get_size(prv_image_data_key(block_index)) != (int)expected_size) {
+      return false;
+    }
+  }
   return true;
 }
 
@@ -429,8 +581,8 @@ static void prv_apply_selection_internal(uint8_t selected_index, bool clear_cach
   if (selection_changed && clear_cached_data) {
     prv_reset_image_buffer();
     prv_delete_persisted_image();
-    prv_reset_frame_sequence();
     prv_delete_persisted_frame_sequence();
+    prv_reset_frame_sequence();
   }
 
   if (selected_index < s_pokemon_count) {
@@ -467,6 +619,20 @@ static void prv_clear_pending_selection(void) {
   s_image_pokemon_index = UINT8_MAX;
 }
 
+static void prv_fail_download(const char *message, bool reset_buffers) {
+  if (message) {
+    status_set_message(message);
+  }
+  prv_send_status_message("download_failed", NULL);
+  prv_clear_pending_selection();
+  prv_delete_persisted_frame_sequence();
+  prv_delete_persisted_image();
+  if (reset_buffers) {
+    prv_reset_image_buffer();
+    prv_reset_frame_sequence();
+  }
+}
+
 static void prv_inbox_received_callback(DictionaryIterator *iter, void *context) {
   Tuple *pokemon_id_tuple = dict_find(iter, MESSAGE_KEY_pokemon_id);
   Tuple *download_status_tuple = dict_find(iter, MESSAGE_KEY_download_status);
@@ -475,6 +641,8 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
   if (pokemon_id_tuple) {
     uint8_t selected_index = pokemon_id_tuple->value->uint8;
     APP_LOG(APP_LOG_LEVEL_INFO, "Received pokemon_id=%d", selected_index);
+    prv_delete_persisted_frame_sequence();
+    prv_delete_persisted_image();
     prv_reset_image_buffer();
     prv_reset_frame_sequence();
     prv_set_pending_selection(selected_index);
@@ -486,11 +654,17 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
   if (frame_count_tuple) {
     uint32_t frame_count = frame_count_tuple->value->uint32;
     APP_LOG(APP_LOG_LEVEL_INFO, "Received frame_count=%u", frame_count);
+    prv_delete_persisted_frame_sequence();
     prv_reset_image_buffer();
     prv_reset_frame_sequence();
     if (!prv_allocate_frame_sequence(frame_count)) {
       APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to allocate frame sequence %u", frame_count);
-      status_set_message("No mem");
+      prv_fail_download("No mem", true);
+      return;
+    }
+    s_frame_pokemon_index = s_pending_selected_index == UINT8_MAX ? s_pokemon.selected_index : s_pending_selected_index;
+    if (!prv_begin_frame_storage(s_frame_count, s_frame_pokemon_index)) {
+      prv_fail_download("Storage full", true);
       return;
     }
     prv_set_download_percent(0);
@@ -522,7 +696,7 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
       s_frame_data[frame_index] = malloc(image_size);
       if (!s_frame_data[frame_index]) {
         APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to allocate frame data %u", image_size);
-        status_set_message("No mem");
+        prv_fail_download("No mem", true);
         return;
       }
       s_frame_size[frame_index] = image_size;
@@ -541,7 +715,7 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
     size_t decoded = prv_base64_decode(frame_data_tuple->value->cstring, s_frame_data[frame_index] + chunk_start, available);
     if (decoded == 0) {
       APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to decode frame chunk %u", frame_index);
-      status_set_message("Decode fail");
+      prv_fail_download("Decode fail", true);
       return;
     }
 
@@ -557,14 +731,22 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
     if (!s_frame_complete[frame_index] && s_frame_received[frame_index] >= s_frame_size[frame_index]) {
       s_frame_complete[frame_index] = true;
       s_frame_complete_count++;
+      if (!prv_persist_frame((uint16_t)frame_index)) {
+        APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to persist frame %u", frame_index);
+        prv_fail_download("Storage full", true);
+        return;
+      }
+      free(s_frame_data[frame_index]);
+      s_frame_data[frame_index] = NULL;
     }
 
     if (s_frame_complete_count == s_frame_count) {
-      s_frame_sequence_ready = true;
-      s_frame_pokemon_index = (s_pending_selected_index == UINT8_MAX) ? s_pokemon.selected_index : s_pending_selected_index;
-      if (!prv_save_persisted_frame_sequence()) {
-        APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to save frame sequence persistently");
+      if (!prv_finish_frame_storage()) {
+        APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to commit frame sequence");
+        prv_fail_download("Storage full", true);
+        return;
       }
+      s_frame_sequence_ready = true;
       status_set_message("Downloaded");
       if (s_pending_selected_index != UINT8_MAX) {
         prv_apply_selection_internal(s_pending_selected_index, false);
@@ -587,7 +769,7 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
       s_image_buffer = malloc(image_size);
       if (!s_image_buffer) {
         APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to allocate image buffer %u", image_size);
-        status_set_message("No mem");
+        prv_fail_download("No mem", true);
         return;
       }
       s_image_size = image_size;
@@ -604,7 +786,7 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
     size_t decoded = prv_base64_decode(image_chunk_tuple_old->value->cstring, s_image_buffer + chunk_start, available);
     if (decoded == 0) {
       APP_LOG(APP_LOG_LEVEL_ERROR, "Failed to decode chunk %u", chunk_start);
-      status_set_message("Decode fail");
+      prv_fail_download("Decode fail", true);
       return;
     }
 
@@ -620,12 +802,16 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
     }
 
     if (s_image_received >= s_image_size) {
-      status_set_message("Image saved");
-      if (s_image_size <= 20000) {
-        persist_write_data(PERSIST_KEY_DOWNLOADED_IMAGE, s_image_buffer, s_image_size);
+      uint8_t downloaded_index = s_image_pokemon_index == UINT8_MAX ? s_pokemon.selected_index : s_image_pokemon_index;
+      if (!prv_persist_image(s_image_buffer, s_image_size, downloaded_index)) {
+        prv_fail_download("Storage full", true);
+        return;
       }
-      if (s_pending_selected_index != UINT8_MAX && s_image_pokemon_index == s_pending_selected_index) {
-        prv_apply_selection_internal(s_pending_selected_index, false);
+      status_set_message("Image saved");
+      if (s_pending_selected_index != UINT8_MAX && downloaded_index == s_pending_selected_index) {
+        uint8_t pending_index = s_pending_selected_index;
+        prv_reset_image_buffer();
+        prv_apply_selection_internal(pending_index, false);
         prv_clear_pending_selection();
       }
     }
@@ -639,6 +825,12 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
     if (status) {
       if (strcmp(status, "downloading") == 0) {
         prv_set_download_percent(prv_get_current_download_percent());
+      } else if (strcmp(status, "companion_ready") == 0) {
+        if (s_has_cached_download) {
+          status_set_message("Using cache");
+        } else {
+          prv_send_status_message("request_list", NULL);
+        }
       } else if (strcmp(status, "fetching") == 0) {
         status_set_message("Fetching file");
       } else if (strcmp(status, "fetched") == 0) {
@@ -647,6 +839,8 @@ static void prv_inbox_received_callback(DictionaryIterator *iter, void *context)
         status_set_message("Sending frames");
       } else if (strcmp(status, "sending_raw") == 0) {
         status_set_message("Sending image");
+      } else if (strcmp(status, "cache_used") == 0) {
+        status_set_message("Using cache");
       } else if (strcmp(status, "downloaded") == 0) {
         if (s_pending_selected_index != UINT8_MAX) {
           uint8_t pending_index = s_pending_selected_index;
@@ -720,13 +914,15 @@ static void prv_outbox_sent_callback(DictionaryIterator *iter, void *context) {
 
 void config_init(void) {
   prv_load_selection();
+  bool has_cached_frames = prv_load_persisted_frame_sequence();
+  bool has_cached_image = !has_cached_frames && prv_persisted_image_available(s_pokemon.selected_index);
+  s_has_cached_download = has_cached_frames || has_cached_image;
   app_message_register_inbox_received(prv_inbox_received_callback);
   app_message_register_inbox_dropped(prv_inbox_dropped_callback);
   app_message_register_outbox_failed(prv_outbox_failed_callback);
   app_message_register_outbox_sent(prv_outbox_sent_callback);
   app_message_open(app_message_inbox_size_maximum(), app_message_outbox_size_maximum());
   prv_notify_selection();
-  prv_send_status_message("request_list", NULL);
 }
 
 void config_deinit(void) {
@@ -742,13 +938,15 @@ uint8_t *config_get_downloaded_image(size_t *out_size) {
   if (out_size) {
     *out_size = 0;
   }
-  if (!persist_exists(PERSIST_KEY_DOWNLOADED_IMAGE)) {
+  if (!prv_persisted_image_available(s_pokemon.selected_index)) {
     return NULL;
   }
-  size_t size = persist_get_size(PERSIST_KEY_DOWNLOADED_IMAGE);
-  if (size == 0) {
+
+  ImageStoreHeader header = {0};
+  if (persist_read_data(PERSIST_KEY_DOWNLOADED_IMAGE, &header, sizeof(header)) != sizeof(header)) {
     return NULL;
   }
+  size_t size = header.size;
 
   uint8_t *data = malloc(size);
   if (!data) {
@@ -756,7 +954,17 @@ uint8_t *config_get_downloaded_image(size_t *out_size) {
     return NULL;
   }
 
-  persist_read_data(PERSIST_KEY_DOWNLOADED_IMAGE, data, size);
+  for (size_t offset = 0, block_index = 0; offset < size; block_index++) {
+    size_t block_size = size - offset;
+    if (block_size > STORAGE_BLOCK_SIZE) {
+      block_size = STORAGE_BLOCK_SIZE;
+    }
+    if (persist_read_data(prv_image_data_key((uint32_t)block_index), data + offset, block_size) != (int)block_size) {
+      free(data);
+      return NULL;
+    }
+    offset += block_size;
+  }
   if (out_size) {
     *out_size = size;
   }
@@ -787,6 +995,67 @@ bool config_get_downloaded_image_view(const uint8_t **out_data, size_t *out_size
   return true;
 }
 
+bool config_get_downloaded_frame_data(uint16_t frame_index, uint8_t **out_data, size_t *out_size, uint8_t selected_index) {
+  if (out_data) {
+    *out_data = NULL;
+  }
+  if (out_size) {
+    *out_size = 0;
+  }
+
+  if (!s_frame_sequence_ready || s_frame_pokemon_index != selected_index || frame_index >= s_frame_count) {
+    return false;
+  }
+
+  size_t frame_size = s_frame_size[frame_index];
+  if (frame_size == 0) {
+    return false;
+  }
+
+  if (!s_frame_data[frame_index]) {
+    uint8_t *frame_data = malloc(frame_size);
+    if (!frame_data) {
+      return false;
+    }
+
+    for (size_t offset = 0, block_index = 0; offset < frame_size; block_index++) {
+      size_t block_size = frame_size - offset;
+      if (block_size > STORAGE_BLOCK_SIZE) {
+        block_size = STORAGE_BLOCK_SIZE;
+      }
+      if (persist_read_data(prv_frame_data_key(frame_index, (uint32_t)block_index), frame_data + offset, block_size) != (int)block_size) {
+        free(frame_data);
+        return false;
+      }
+      offset += block_size;
+    }
+    s_frame_data[frame_index] = frame_data;
+  }
+
+  if (out_data) {
+    *out_data = s_frame_data[frame_index];
+  }
+  if (out_size) {
+    *out_size = frame_size;
+  }
+  return true;
+}
+
+void config_release_downloaded_frame_data(uint16_t frame_index, uint8_t selected_index) {
+  if (!s_frame_sequence_ready || s_frame_pokemon_index != selected_index || frame_index >= s_frame_count) {
+    return;
+  }
+
+  if (frame_index == 0) {
+    return;
+  }
+
+  if (s_frame_data && s_frame_data[frame_index]) {
+    free(s_frame_data[frame_index]);
+    s_frame_data[frame_index] = NULL;
+  }
+}
+
 void config_set_pokemon(uint32_t resource_id, int16_t x_offset, int16_t y_offset) {
   s_pokemon.resource_id = resource_id;
   s_pokemon.x_offset = x_offset;
@@ -796,23 +1065,15 @@ void config_set_pokemon(uint32_t resource_id, int16_t x_offset, int16_t y_offset
 
 bool config_get_downloaded_frame_sequence(
     uint16_t *out_frame_count,
-    const uint8_t * const **out_frame_datas,
-    const size_t **out_frame_sizes,
-    const uint32_t **out_frame_delays,
-    uint8_t selected_index) {
-  if (!s_frame_sequence_ready) {
-    prv_load_persisted_frame_sequence();
-  }
-
+  const size_t **out_frame_sizes,
+  const uint32_t **out_frame_delays,
+  uint8_t selected_index) {
   if (!s_frame_sequence_ready || s_frame_pokemon_index != selected_index) {
     return false;
   }
 
   if (out_frame_count) {
     *out_frame_count = s_frame_count;
-  }
-  if (out_frame_datas) {
-    *out_frame_datas = (const uint8_t * const *)s_frame_data;
   }
   if (out_frame_sizes) {
     *out_frame_sizes = s_frame_size;

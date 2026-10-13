@@ -19,6 +19,7 @@ static char s_debug_text[24] = "Frame -/-";
 static APNGAnimation s_pokemon_animation;
 
 static void prv_load_background(BitmapLayer *background_layer);
+static void prv_config_selection_handler(const PokemonConfig *pokemon);
 
 static void prv_overlay_update_proc(Layer *layer, GContext *ctx) {
   // no-op for now; overlay exists for child layers only
@@ -87,6 +88,8 @@ static void prv_window_load(Window *window) {
     text_layer_set_text(s_debug_text_layer, s_debug_text);
     layer_add_child(window_layer, text_layer_get_layer(s_debug_text_layer));
   }
+
+  prv_config_selection_handler(config_get_pokemon());
 }
 
 static void prv_load_background(BitmapLayer *background_layer) {
@@ -121,22 +124,21 @@ static void prv_config_selection_handler(const PokemonConfig *pokemon) {
   }
 
   uint16_t frame_count = 0;
-  const uint8_t * const *frame_datas = NULL;
   const size_t *frame_sizes = NULL;
   const uint32_t *frame_delays = NULL;
-  if (config_get_downloaded_frame_sequence(&frame_count, &frame_datas, &frame_sizes, &frame_delays, pokemon->selected_index)) {
+  if (config_get_downloaded_frame_sequence(&frame_count, &frame_sizes, &frame_delays, pokemon->selected_index)) {
     bool ok = pokemon_set_animation_from_frame_sequence(
         &s_pokemon_animation,
         s_window_layer,
         s_window_bounds,
-        frame_datas,
         frame_sizes,
         frame_delays,
         frame_count,
+        pokemon->selected_index,
         pokemon->x_offset,
         pokemon->y_offset);
     if (ok) {
-      pokemon_restart_animation();
+      apng_animation_start(&s_pokemon_animation);
       return;
     }
   }
@@ -183,6 +185,7 @@ void watchface_init(bool unit_testing) {
   config_set_selected_handler(prv_config_selection_handler);
   config_init();
 
+  APP_LOG(APP_LOG_LEVEL_DEBUG, "max size left is %d", persist_get_max_size());
   s_window = window_create();
   window_set_window_handlers(s_window, (WindowHandlers){
       .load = prv_window_load,
